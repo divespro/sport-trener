@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Спорт-Тренер</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+  --bg: #0f1115;
+  --bg-panel: #171a21;
+  --bg-elevated: #1f232c;
+  --border: #2a2f3a;
+  --text: #e6e8eb;
+  --text-dim: #9aa1ad;
+  --accent: #4cd97d;
+  --accent-dim: #2f8a52;
+  --danger: #d95a5a;
+  --warn: #e0b34c;
+  --good: #4caf7d;
+  font-size: 16px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  overscroll-behavior-y: contain;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--tg-content-safe-area-inset-top, 0px);
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.topbar h1 { font-size: 1.15em; margin: 0; }
+
+#views { flex: 1; padding: 14px 14px 24px; }
+
+.view { display: none; }
+.view.active { display: block; }
+
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+h2 { font-size: 1.05em; margin: 0 0 10px; }
+h3 { font-size: 0.95em; margin: 14px 0 8px; color: var(--text); }
+.hint { color: var(--text-dim); font-size: 0.85em; margin: 4px 0 10px; line-height: 1.4; }
+
+label { display: block; font-size: 0.85em; color: var(--text-dim); margin: 10px 0 4px; }
+
+input[type=text], input[type=number], select {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 1em;
+  font-family: inherit;
+}
+
+.row { display: flex; gap: 10px; }
+.row > * { flex: 1; }
+
+.btn {
+  display: inline-block;
+  background: var(--accent);
+  color: #0a0f0c;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 1em;
+  font-weight: 700;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 14px;
+}
+.btn:active { background: var(--accent-dim); }
+.btn.secondary {
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn.small { width: auto; padding: 8px 12px; font-size: 0.9em; margin-top: 0; }
+.btn.danger { background: var(--danger); color: #fff; }
+
+/* Внутри Telegram эти кнопки заменяет нативная MainButton */
+body.in-tg .tg-main { display: none !important; }
+
+.tabbar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  display: flex;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  max-width: 480px;
+  margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  z-index: 40;
+}
+.tab {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  padding: 10px 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.7em;
+  cursor: pointer;
+  font-family: inherit;
+}
+.tab .icon { font-size: 1.3em; }
+.tab.active { color: var(--accent); }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); }
+th { color: var(--text-dim); font-weight: 500; }
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 700;
+}
+.badge.good { background: rgba(76,175,125,.18); color: var(--good); }
+.badge.watch { background: rgba(224,179,76,.18); color: var(--warn); }
+.badge.medium { background: rgba(224,179,76,.18); color: var(--warn); }
+.badge.high { background: rgba(217,90,90,.18); color: var(--danger); }
+
+.exercise-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+.exercise-row:last-child { border-bottom: none; }
+.exercise-name { font-weight: 600; }
+.exercise-meta { color: var(--text-dim); font-size: 0.85em; }
+.exercise-weight { color: var(--accent); font-weight: 700; white-space: nowrap; }
+
+.log-inputs { display: flex; gap: 6px; margin-top: 4px; }
+.log-inputs input { width: 64px; padding: 6px 8px; font-size: 0.9em; }
+
+.day-picker { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
+.day-picker button {
+  flex: none;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.85em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.day-picker button.active { background: var(--accent); color: #0a0f0c; border-color: var(--accent); font-weight: 700; }
+
+.scanner-video { width: 100%; border-radius: 10px; background: #000; display: none; }
+.scanner-video.active { display: block; }
+
+.additive-item { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.additive-item:last-child { border-bottom: none; }
+.additive-item .name { font-weight: 700; }
+.additive-item .type { color: var(--text-dim); font-size: 0.8em; }
+.additive-item .note { font-size: 0.85em; margin-top: 2px; }
+
+.empty-state { color: var(--text-dim); text-align: center; padding: 30px 10px; font-size: 0.9em; }
+
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat-box { background: var(--bg-elevated); border-radius: 10px; padding: 10px 12px; }
+.stat-box .label { color: var(--text-dim); font-size: 0.78em; }
+.stat-box .value { font-size: 1.2em; font-weight: 700; margin-top: 2px; }
+
+.toast {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 0.9em;
+  z-index: 50;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.toast.show { opacity: 1; }
+
+#loading { text-align: center; color: var(--text-dim); padding: 40px 0; }
+
+@media (min-width: 481px) {
+  .tabbar { border-radius: 0 0 12px 12px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar"><h1>🏋️ Спорт-Тренер</h1></header>
+
+  <main id="views">
+    <div id="loading">Загрузка…</div>
+
+    <!-- ПРОФИЛЬ -->
+    <section id="view-profile" class="view">
+      <div class="panel">
+        <h2>Твои данные</h2>
+        <p class="hint">Заполни один раз — на основе этих цифр приложение подберёт программу тренировок и норму питания.</p>
+
+        <div class="row">
+          <div>
+            <label for="p-height">Рост, см</label>
+            <input type="number" id="p-height" inputmode="numeric" placeholder="180">
+          </div>
+          <div>
+            <label for="p-weight">Вес, кг</label>
+            <input type="number" id="p-weight" inputmode="decimal" placeholder="80">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="p-age">Возраст</label>
+            <input type="number" id="p-age" inputmode="numeric" placeholder="25">
+          </div>
+          <div>
+            <label for="p-sex">Пол</label>
+            <select id="p-sex">
+              <option value="m">Мужской</option>
+              <option value="f">Женский</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="p-experience">Опыт тренировок</label>
+        <select id="p-experience"></select>
+
+        <label for="p-goal">Цель</label>
+        <select id="p-goal"></select>
+
+        <label for="p-days">Дней тренировок в неделю</label>
+        <select id="p-days">
+          <option value="3">3 дня</option>
+          <option value="4">4 дня</option>
+          <option value="5">5 дней</option>
+          <option value="6">6 дней</option>
+        </select>
+
+        <label for="p-activity">Активность вне зала (для расчёта калорий)</label>
+        <select id="p-activity"></select>
+
+        <h3>Текущие результаты в базовых упражнениях</h3>
+        <p class="hint">Укажи вес и число повторов последнего рабочего подхода (не обязательно до отказа) — так точнее оценим твой максимум. Если знаешь точный разовый максимум — впиши его и поставь повторы = 1.</p>
+
+        <div id="lift-inputs"></div>
+
+        <button class="btn tg-main" id="save-profile">Сохранить и построить программу</button>
+      </div>
+    </section>
+
+    <!-- ТРЕНИРОВКИ -->
+    <section id="view-workout" class="view">
+      <div class="panel" id="workout-empty">
+        <p class="empty-state">Сначала заполни профиль на вкладке «Профиль» — тогда здесь появится твоя программа.</p>
+      </div>
+      <div id="workout-content" style="display:none">
+        <div class="panel">
+          <h2 id="split-title"></h2>
+          <p class="hint" id="split-hint"></p>
+          <div class="day-picker" id="day-picker"></div>
+          <div id="day-content"></div>
+          <button class="btn tg-main" id="finish-day">Завершить и записать тренировку</button>
+        </div>
+        <div class="panel">
+          <h2>Прогресс по базовым упражнениям</h2>
+          <div class="stat-grid" id="lift-stats"></div>
+        </div>
+        <div class="panel">
+          <h2>Принципы, на которых строится программа</h2>
+          <p class="hint">
+            Прогрессивная перегрузка — главный драйвер роста силы и мышц: нагрузка должна расти со временем.
+            Новичкам подходит линейная прогрессия (вес растёт почти каждую тренировку), опытным — волновая/процентная схема
+            с более медленным ростом. Для роста мышечной массы ориентир — 10–20 рабочих подходов на группу мышц в неделю
+            в диапазоне 6–15 повторов, частота 2 раза в неделю на группу эффективнее одной.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ПИТАНИЕ -->
+    <section id="view-nutrition" class="view">
+      <div class="panel" id="nutrition-empty">
+        <p class="empty-state">Заполни профиль — расчёт калорий и БЖУ появится здесь.</p>
+      </div>
+      <div id="nutrition-content" style="display:none">
+        <div class="panel">
+          <h2>Дневная норма</h2>
+          <div class="stat-grid">
+            <div class="stat-box"><div class="label">Калории/день</div><div class="value" id="n-calories">—</div></div>
+            <div class="stat-box"><div class="label">Белки, г</div><div class="value" id="n-protein">—</div></div>
+            <div class="stat-box"><div class="label">Жиры, г</div><div class="value" id="n-fat">—</div></div>
+            <div class="stat-box"><div class="label">Углеводы, г</div><div class="value" id="n-carbs">—</div></div>
+          </div>
+          <p class="hint" id="n-explain"></p>
+        </div>
+        <div class="panel">
+          <h2>Режим и рекомендации</h2>
+          <p class="hint" id="n-tips"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- СКАНЕР -->
+    <section id="view-scanner" class="view">
+      <div class="panel">
+        <h2>Сканер продукта</h2>
+        <p class="hint">Наведи камеру на штрихкод продукта, либо введи его вручную. Данные берутся из открытой базы Open Food Facts — для многих российских товаров покрытие среднее, поэтому не всё будет найдено.</p>
+        <button class="btn" id="start-scan">📷 Сканировать камерой</button>
+        <video id="scan-video" class="scanner-video" playsinline muted></video>
+        <button class="btn secondary" id="stop-scan" style="display:none">Остановить камеру</button>
+
+        <label for="manual-barcode">Или введи штрихкод вручную</label>
+        <div class="row">
+          <input type="text" id="manual-barcode" inputmode="numeric" placeholder="4607034172371">
+          <button class="btn small" id="manual-search" style="flex:0 0 auto">Найти</button>
+        </div>
+      </div>
+
+      <div class="panel" id="scan-result" style="display:none"></div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="profile"><span class="icon">👤</span><span>Профиль</span></button>
+    <button class="tab" data-view="workout"><span class="icon">💪</span><span>Тренировки</span></button>
+    <button class="tab" data-view="nutrition"><span class="icon">🍽️</span><span>Питание</span></button>
+    <button class="tab" data-view="scanner"><span class="icon">📷</span><span>Сканер</span></button>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+// Статические данные приложения: сплиты, упражнения, добавки, справочники
+
+const EXPERIENCE_LABELS = {
+  novice: 'Новичок (до 6 мес.)',
+  intermediate: 'Средний (6 мес. – 2 года)',
+  advanced: 'Продвинутый (2+ года)',
+};
+
+const GOAL_LABELS = {
+  bulk: 'Набор массы',
+  strength: 'Сила (жим/присед/тяга)',
+  recomp: 'Масса + сила',
+  cut: 'Похудение / рельеф',
+  maintain: 'Поддержание формы',
+};
+
+const ACTIVITY_FACTORS = {
+  sedentary: { label: 'Сидячий образ жизни', value: 1.2 },
+  light: { label: 'Лёгкая активность (1-3 трен./нед)', value: 1.375 },
+  moderate: { label: 'Умеренная (3-5 трен./нед)', value: 1.55 },
+  high: { label: 'Высокая (6-7 трен./нед, физ. работа)', value: 1.725 },
+};
+
+const DAY_CHEST = {
+  name: 'День 1 — Грудь',
+  exercises: [
+    { key: 'bench', name: 'Жим штанги лёжа', sets: 4, reps: 5, main: 'bench' },
+    { key: 'incline_bench', name: 'Жим гантелей на наклонной', sets: 3, reps: 10 },
+    { key: 'dips', name: 'Отжимания на брусьях', sets: 3, reps: 10 },
+    { key: 'cable_fly', name: 'Сведение рук в кроссовере', sets: 3, reps: 15 },
+  ],
+};
+const DAY_BACK = {
+  name: 'День 2 — Спина',
+  exercises: [
+    { key: 'pullup', name: 'Подтягивания', sets: 4, reps: 8 },
+    { key: 'row', name: 'Тяга штанги в наклоне', sets: 4, reps: 8 },
+    { key: 'lat_pulldown', name: 'Тяга верхнего блока', sets: 3, reps: 10 },
+    { key: 'hyperextension', name: 'Гиперэкстензия', sets: 3, reps: 15 },
+  ],
+};
+const DAY_LEGS = {
+  name: 'День 3 — Ноги',
+  exercises: [
+    { key: 'squat', name: 'Присед со штангой', sets: 4, reps: 5, main: 'squat' },
+    { key: 'leg_press', name: 'Жим ногами', sets: 3, reps: 10 },
+    { key: 'leg_curl', name: 'Сгибание ног лёжа', sets: 3, reps: 12 },
+    { key: 'calf', name: 'Подъём на носки', sets: 4, reps: 15 },
+  ],
+};
+const DAY_SHOULDERS = {
+  name: 'День 4 — Плечи',
+  exercises: [
+    { key: 'ohp', name: 'Жим штанги стоя', sets: 4, reps: 8 },
+    { key: 'lateral_raise', name: 'Махи гантелями в стороны', sets: 4, reps: 15 },
+    { key: 'rear_delt', name: 'Махи в наклоне на заднюю дельту', sets: 3, reps: 15 },
+    { key: 'face_pull', name: 'Тяга каната к лицу', sets: 3, reps: 15 },
+  ],
+};
+const DAY_ARMS = {
+  name: 'День 5 — Руки',
+  exercises: [
+    { key: 'curl', name: 'Подъём штанги на бицепс', sets: 4, reps: 12 },
+    { key: 'hammer_curl', name: 'Подъём гантелей "молот"', sets: 3, reps: 12 },
+    { key: 'triceps', name: 'Разгибание рук на блоке', sets: 4, reps: 12 },
+    { key: 'skull_crusher', name: 'Французский жим лёжа', sets: 3, reps: 12 },
+  ],
+};
+
+const SPLITS = {
+  3: {
+    label: 'Сплит по группам мышц, 3 дня/нед',
+    days: [DAY_CHEST, DAY_BACK, DAY_LEGS],
+  },
+  4: {
+    label: 'Сплит по группам мышц, 4 дня/нед',
+    days: [
+      DAY_CHEST, DAY_BACK, DAY_LEGS,
+      {
+        name: 'День 4 — Плечи и руки',
+        exercises: [
+          { key: 'ohp', name: 'Жим штанги стоя', sets: 4, reps: 8 },
+          { key: 'lateral_raise', name: 'Махи гантелями в стороны', sets: 4, reps: 15 },
+          { key: 'curl', name: 'Подъём штанги на бицепс', sets: 3, reps: 12 },
+          { key: 'triceps', name: 'Разгибание рук на блоке', sets: 3, reps: 12 },
+        ],
+      },
+    ],
+  },
+  5: {
+    label: 'Сплит по группам мышц, 5 дней/нед',
+    days: [DAY_CHEST, DAY_BACK, DAY_LEGS, DAY_SHOULDERS, DAY_ARMS],
+  },
+  6: {
+    label: 'Сплит по группам мышц, 6 дней/нед',
+    days: [
+      DAY_CHEST, DAY_BACK,
+      {
+        name: 'День 3 — Квадрицепсы',
+        exercises: [
+          { key: 'squat', name: 'Присед со штангой', sets: 4, reps: 5, main: 'squat' },
+          { key: 'leg_press', name: 'Жим ногами', sets: 3, reps: 10 },
+          { key: 'leg_ext', name: 'Разгибание ног в тренажёре', sets: 3, reps: 15 },
+          { key: 'lunges', name: 'Выпады с гантелями', sets: 3, reps: 12 },
+        ],
+      },
+      DAY_SHOULDERS, DAY_ARMS,
+      {
+        name: 'День 6 — Ягодицы и бицепс бедра',
+        exercises: [
+          { key: 'rdl', name: 'Румынская тяга', sets: 4, reps: 10 },
+          { key: 'leg_curl', name: 'Сгибание ног лёжа', sets: 3, reps: 12 },
+          { key: 'hip_thrust', name: 'Ягодичный мост со штангой', sets: 3, reps: 12 },
+          { key: 'calf', name: 'Подъём на носки', sets: 4, reps: 15 },
+        ],
+      },
+    ],
+  },
+};
+
+const PROGRESSION = {
+  novice: {
+    workingPercent: 0.75,
+    increment: { bench: 2.5, squat: 5 },
+    deloadPercent: 0.9,
+  },
+  intermediate: {
+    weeklyGainPercent: 0.0075,
+    deloadPercent: 0.9,
+  },
+  advanced: {
+    weeklyGainPercent: 0.0035,
+    deloadPercent: 0.92,
+  },
+};
+
+const REP_PERCENT_TABLE = {
+  1: 1.0, 2: 0.95, 3: 0.93, 4: 0.9, 5: 0.87,
+  6: 0.85, 7: 0.83, 8: 0.8, 9: 0.77, 10: 0.75,
+  12: 0.7, 15: 0.65,
+};
+
+function percentForReps(reps) {
+  if (REP_PERCENT_TABLE[reps]) return REP_PERCENT_TABLE[reps];
+  const keys = Object.keys(REP_PERCENT_TABLE).map(Number).sort((a, b) => a - b);
+  let closest = keys[0];
+  for (const k of keys) { if (Math.abs(k - reps) < Math.abs(closest - reps)) closest = k; }
+  return REP_PERCENT_TABLE[closest];
+}
+
+const ADDITIVES_INFO = {
+  E102: { name: 'Тартразин', type: 'краситель (жёлтый)', concern: 'high', note: 'Возможны аллергические реакции и гиперактивность у чувствительных детей.' },
+  E104: { name: 'Хинолиновый жёлтый', type: 'краситель', concern: 'medium', note: 'Запрещён в ряде стран вне ЕС, возможна связь с гиперактивностью.' },
+  E110: { name: 'Жёлтый "солнечный закат"', type: 'краситель', concern: 'high', note: 'В исследованиях связывают с гиперактивностью у детей.' },
+  E122: { name: 'Азорубин', type: 'краситель', concern: 'medium', note: 'Азокраситель, возможны аллергические реакции.' },
+  E124: { name: 'Понсо 4R', type: 'краситель (красный)', concern: 'high', note: 'Азокраситель, потенциальный аллерген, ограничен для детей в ЕС.' },
+  E127: { name: 'Эритрозин', type: 'краситель', concern: 'medium', note: 'В высоких дозах изучалось влияние на щитовидную железу.' },
+  E129: { name: 'Красный очаровательный AC', type: 'краситель', concern: 'high', note: 'Азокраситель из "шестёрки Саутгемптона", связан с гиперактивностью.' },
+  E133: { name: 'Синий блестящий', type: 'краситель', concern: 'medium', note: 'Синтетический краситель, у части людей возможны аллергические реакции.' },
+  E150d: { name: 'Сахарный колер IV', type: 'краситель', concern: 'watch', note: 'Побочный продукт (4-МИ) под наблюдением регуляторов.' },
+  E211: { name: 'Бензоат натрия', type: 'консервант', concern: 'medium', note: 'В сочетании с аскорбиновой кислотой (вит. C) может образовывать следы бензола.' },
+  E220: { name: 'Диоксид серы', type: 'консервант (сульфит)', concern: 'medium', note: 'Может провоцировать приступы у людей с астмой, аллергия на сульфиты.' },
+  E221: { name: 'Сульфит натрия', type: 'консервант', concern: 'medium', note: 'Сульфиты — частый аллерген, особенно для астматиков.' },
+  E249: { name: 'Нитрит калия', type: 'консервант', concern: 'high', note: 'В мясных изделиях при жарке может образовывать нитрозамины (канцерогены).' },
+  E250: { name: 'Нитрит натрия', type: 'консервант', concern: 'high', note: 'В мясных изделиях при жарке может образовывать нитрозамины (канцерогены).' },
+  E251: { name: 'Нитрат натрия', type: 'консервант', concern: 'medium', note: 'Предшественник нитритов, тот же риск при термообработке.' },
+  E320: { name: 'BHA (бутилгидроксианизол)', type: 'антиоксидант', concern: 'high', note: 'Классифицирован как возможный канцероген (IARC 2B), запрещён в ряде стран.' },
+  E321: { name: 'BHT (бутилгидрокситолуол)', type: 'антиоксидант', concern: 'medium', note: 'Спорные данные о канцерогенности, ограничен в некоторых странах.' },
+  E407: { name: 'Каррагинан', type: 'загуститель', concern: 'watch', note: 'Некоторые исследования связывают с воспалением ЖКТ (данные противоречивы).' },
+  E421: { name: 'Маннит', type: 'подсластитель', concern: 'watch', note: 'В больших количествах слабительный эффект.' },
+  E466: { name: 'Карбоксиметилцеллюлоза', type: 'загуститель', concern: 'watch', note: 'Есть исследования о влиянии на микробиом кишечника в больших дозах.' },
+  E621: { name: 'Глутамат натрия', type: 'усилитель вкуса', concern: 'watch', note: 'Признан безопасным большинством регуляторов, но часть людей отмечает индивидуальную чувствительность.' },
+  E951: { name: 'Аспартам', type: 'подсластитель', concern: 'medium', note: 'ВОЗ/IARC отнесли к категории 2B ("возможно канцерогенный") в 2023 г.; в обычных дозах признан безопасным регуляторами.' },
+  E952: { name: 'Цикламат', type: 'подсластитель', concern: 'medium', note: 'Запрещён в США и ряде стран из-за спорных данных о безопасности.' },
+  E954: { name: 'Сахарин', type: 'подсластитель', concern: 'watch', note: 'Исторически спорный, сейчас признан безопасным в разумных дозах.' },
+};
+
+const NOVA_INFO = {
+  1: { label: 'Необработанные / минимально обработанные продукты', concern: 'good' },
+  2: { label: 'Обработанные кулинарные ингредиенты (масло, соль, сахар)', concern: 'watch' },
+  3: { label: 'Обработанные продукты (консервы, сыры, свежий хлеб)', concern: 'watch' },
+  4: { label: 'Ультра-обработанные продукты — много добавок, минимум цельных ингредиентов', concern: 'high' },
+};
+
+const NUTRISCORE_LABELS = { a: 'A — отличный баланс', b: 'B — хороший', c: 'C — средний', d: 'D — ниже среднего', e: 'E — плохой баланс' };
+</script>
+<script>
+// ===== Интеграция с Telegram =====
+const tg = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData !== undefined)
+  ? window.Telegram.WebApp : null;
+const IN_TG = !!(tg && tg.platform && tg.platform !== 'unknown');
+
+function tgVersion(v) { return IN_TG && tg.isVersionAtLeast && tg.isVersionAtLeast(v); }
+
+function haptic(kind) {
+  if (!tgVersion('6.1') || !tg.HapticFeedback) return;
+  try {
+    if (kind === 'select') tg.HapticFeedback.selectionChanged();
+    else if (kind === 'success' || kind === 'error' || kind === 'warning') tg.HapticFeedback.notificationOccurred(kind);
+    else tg.HapticFeedback.impactOccurred('light');
+  } catch (e) {}
+}
+
+if (IN_TG) {
+  document.body.classList.add('in-tg');
+  tg.ready();
+  tg.expand();
+  try { if (tgVersion('6.1')) { tg.setHeaderColor('#171a21'); tg.setBackgroundColor('#0f1115'); } } catch (e) {}
+  try { if (tgVersion('7.10')) tg.setBottomBarColor('#171a21'); } catch (e) {}
+  // Чтобы прокрутка вниз не сворачивала приложение
+  try { if (tgVersion('7.7')) tg.disableVerticalSwipes(); } catch (e) {}
+}
+
+// ===== Хранилище: Telegram CloudStorage (синхронизация между устройствами) + localStorage как кэш =====
+const Store = (function () {
+  const LS_KEY = 'gymApp.state.v1';
+  const CHUNK = 4000;           // лимит CloudStorage — 4096 символов на значение
+  const PREFIX = 'st_';
+  const cloud = tgVersion('6.9') && tg.CloudStorage ? tg.CloudStorage : null;
+
+  function cloudGet(keys) {
+    return new Promise((resolve, reject) => {
+      cloud.getItems(keys, (err, values) => err ? reject(err) : resolve(values || {}));
+    });
+  }
+  function cloudSet(key, value) {
+    return new Promise((resolve, reject) => {
+      cloud.setItem(key, value, (err) => err ? reject(err) : resolve());
+    });
+  }
+  function cloudRemove(keys) {
+    return new Promise((resolve) => {
+      if (!keys.length) return resolve();
+      cloud.removeItems(keys, () => resolve());
+    });
+  }
+
+  function readLocal() {
+    try { const raw = localStorage.getItem(LS_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function writeLocal(state) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  async function load() {
+    if (cloud) {
+      try {
+        const meta = await cloudGet([PREFIX + 'n']);
+        const n = Number(meta[PREFIX + 'n']) || 0;
+        if (n > 0) {
+          const keys = Array.from({ length: n }, (_, i) => PREFIX + i);
+          const parts = await cloudGet(keys);
+          const json = keys.map(k => parts[k] || '').join('');
+          const state = JSON.parse(json);
+          writeLocal(state);
+          return state;
+        }
+      } catch (e) { /* облако недоступно — берём локальную копию */ }
+    }
+    return readLocal();
+  }
+
+  let prevChunks = 0;
+  let saving = Promise.resolve();
+  let timer = null;
+
+  async function pushToCloud(state) {
+    const json = JSON.stringify(state);
+    const chunks = [];
+    for (let i = 0; i < json.length; i += CHUNK) chunks.push(json.slice(i, i + CHUNK));
+    for (let i = 0; i < chunks.length; i++) await cloudSet(PREFIX + i, chunks[i]);
+    await cloudSet(PREFIX + 'n', String(chunks.length));
+    if (prevChunks > chunks.length) {
+      const stale = [];
+      for (let i = chunks.length; i < prevChunks; i++) stale.push(PREFIX + i);
+      await cloudRemove(stale);
+    }
+    prevChunks = chunks.length;
+  }
+
+  function save(state) {
+    writeLocal(state);
+    if (!cloud) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const snapshot = JSON.parse(JSON.stringify(state));
+      saving = saving.then(() => pushToCloud(snapshot)).catch(() => {});
+    }, 400);
+  }
+
+  async function init() {
+    if (!cloud) return;
+    try { const m = await cloudGet([PREFIX + 'n']); prevChunks = Number(m[PREFIX + 'n']) || 0; } catch (e) {}
+  }
+
+  return { load, save, init };
+})();
+</script>
+<script>
+(async function () {
+  'use strict';
+
+  await Store.init();
+  let state = (await Store.load()) || {
+    profile: null,
+    lifts: {
+      bench: { oneRM: 0, workingWeight: 0, consecutiveFails: 0 },
+      squat: { oneRM: 0, workingWeight: 0, consecutiveFails: 0 },
+    },
+    nextDayIndex: 0,
+    logs: [],
+  };
+
+  function saveState() { Store.save(state); }
+
+  let currentDayIndex = state.nextDayIndex || 0;
+
+  function round2_5(v) { return Math.round(v / 2.5) * 2.5; }
+  function estimate1RM(weight, reps) {
+    weight = Number(weight) || 0;
+    reps = Number(reps) || 1;
+    if (reps <= 1) return weight;
+    return weight * (1 + reps / 30);
+  }
+  function fmtKg(v) { return (Math.round(v * 10) / 10).toString().replace('.0', ''); }
+  function toast(msg, kind) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    if (kind) haptic(kind);
+  }
+  function fillSelect(select, labelsObj) {
+    select.innerHTML = Object.entries(labelsObj).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  }
+
+  // ===== Навигация по вкладкам + нативные кнопки Telegram =====
+  let currentView = 'profile';
+  const viewHistory = [];
+
+  const MAIN_BUTTONS = {
+    profile: { text: 'Сохранить и построить программу', target: 'save-profile' },
+    workout: { text: 'Завершить тренировку', target: 'finish-day' },
+  };
+
+  function updateTgButtons() {
+    if (!IN_TG) return;
+    const cfg = MAIN_BUTTONS[currentView];
+    const workoutReady = currentView !== 'workout' || !!state.profile;
+    if (cfg && workoutReady) {
+      tg.MainButton.setParams({ text: cfg.text, color: '#4cd97d', text_color: '#0a0f0c', is_visible: true, is_active: true });
+    } else {
+      tg.MainButton.hide();
+    }
+    if (tgVersion('6.1')) {
+      if (viewHistory.length) tg.BackButton.show(); else tg.BackButton.hide();
+    }
+  }
+
+  function showView(name, fromBack) {
+    if (name === currentView) return;
+    if (!fromBack) viewHistory.push(currentView);
+    if (currentView === 'scanner' && typeof stopScan === 'function') stopScan();
+    currentView = name;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+    window.scrollTo(0, 0);
+    updateTgButtons();
+  }
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => { haptic('select'); showView(tab.dataset.view); });
+  });
+
+  if (IN_TG) {
+    tg.MainButton.onClick(() => {
+      const cfg = MAIN_BUTTONS[currentView];
+      if (cfg) document.getElementById(cfg.target).click();
+    });
+    if (tgVersion('6.1')) {
+      tg.BackButton.onClick(() => {
+        const prev = viewHistory.pop();
+        if (prev) showView(prev, true);
+        updateTgButtons();
+      });
+    }
+  }
+
+  fillSelect(document.getElementById('p-experience'), EXPERIENCE_LABELS);
+  fillSelect(document.getElementById('p-goal'), GOAL_LABELS);
+  fillSelect(document.getElementById('p-activity'), Object.fromEntries(Object.entries(ACTIVITY_FACTORS).map(([k, v]) => [k, v.label])));
+
+  const LIFT_LABELS = { bench: 'Жим лёжа', squat: 'Присед' };
+  const liftInputsEl = document.getElementById('lift-inputs');
+  liftInputsEl.innerHTML = Object.entries(LIFT_LABELS).map(([key, label]) => `
+    <label>${label} — вес рабочего подхода (кг) и число повторов</label>
+    <div class="row">
+      <input type="number" inputmode="decimal" id="lift-${key}-weight" placeholder="напр. 80">
+      <input type="number" inputmode="numeric" id="lift-${key}-reps" placeholder="напр. 5">
+    </div>
+  `).join('');
+
+  function fillProfileForm() {
+    if (!state.profile) return;
+    const p = state.profile;
+    document.getElementById('p-height').value = p.height || '';
+    document.getElementById('p-weight').value = p.weight || '';
+    document.getElementById('p-age').value = p.age || '';
+    document.getElementById('p-sex').value = p.sex || 'm';
+    document.getElementById('p-experience').value = p.experience || 'novice';
+    document.getElementById('p-goal').value = p.goal || 'bulk';
+    document.getElementById('p-days').value = p.days || '3';
+    document.getElementById('p-activity').value = p.activity || 'light';
+    Object.keys(LIFT_LABELS).forEach(key => {
+      if (p.liftInputs && p.liftInputs[key]) {
+        document.getElementById(`lift-${key}-weight`).value = p.liftInputs[key].weight || '';
+        document.getElementById(`lift-${key}-reps`).value = p.liftInputs[key].reps || '';
+      }
+    });
+  }
+  fillProfileForm();
+
+  document.getElementById('save-profile').addEventListener('click', () => {
+    const height = Number(document.getElementById('p-height').value) || 0;
+    const weight = Number(document.getElementById('p-weight').value) || 0;
+    const age = Number(document.getElementById('p-age').value) || 0;
+    if (!height || !weight || !age) {
+      toast('Заполни рост, вес и возраст', 'error');
+      return;
+    }
+    const liftInputs = {};
+    Object.keys(LIFT_LABELS).forEach(key => {
+      const w = Number(document.getElementById(`lift-${key}-weight`).value) || 0;
+      const r = Number(document.getElementById(`lift-${key}-reps`).value) || 0;
+      liftInputs[key] = { weight: w, reps: r };
+      if (w > 0) {
+        const est = estimate1RM(w, r || 1);
+        if (!state.lifts[key].oneRM || est > state.lifts[key].oneRM) {
+          state.lifts[key].oneRM = est;
+        }
+        if (!state.lifts[key].workingWeight) {
+          state.lifts[key].workingWeight = round2_5(est * PROGRESSION.novice.workingPercent);
+        }
+      }
+    });
+
+    state.profile = {
+      height, weight, age,
+      sex: document.getElementById('p-sex').value,
+      experience: document.getElementById('p-experience').value,
+      goal: document.getElementById('p-goal').value,
+      days: document.getElementById('p-days').value,
+      activity: document.getElementById('p-activity').value,
+      liftInputs,
+    };
+    saveState();
+    toast('Профиль сохранён', 'success');
+    renderWorkout();
+    renderNutrition();
+    showView('workout');
+  });
+
+  function currentSplit() {
+    if (!state.profile) return null;
+    return SPLITS[state.profile.days] || SPLITS[3];
+  }
+
+  function computeWorkingWeight(liftKey, targetReps) {
+    const lift = state.lifts[liftKey];
+    if (!lift || !lift.oneRM) return null;
+    const experience = state.profile.experience;
+    if (experience === 'novice') {
+      return lift.workingWeight || round2_5(lift.oneRM * PROGRESSION.novice.workingPercent);
+    }
+    const percent = percentForReps(targetReps);
+    return round2_5(lift.oneRM * percent);
+  }
+
+  function renderDayPicker(split) {
+    const el = document.getElementById('day-picker');
+    el.innerHTML = split.days.map((d, i) => `<button data-i="${i}" class="${i === currentDayIndex ? 'active' : ''}">${d.name.split('—')[0].trim()}</button>`).join('');
+    el.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        haptic('select');
+        currentDayIndex = Number(btn.dataset.i);
+        renderDayPicker(split);
+        renderDayContent(split);
+      });
+    });
+  }
+
+  function renderDayContent(split) {
+    const day = split.days[currentDayIndex];
+    const el = document.getElementById('day-content');
+    el.innerHTML = `<h3>${day.name}</h3>` + day.exercises.map(ex => {
+      let weightHtml;
+      if (ex.main) {
+        const w = computeWorkingWeight(ex.main, ex.reps);
+        weightHtml = w ? `${fmtKg(w)} кг` : 'внеси максимум в профиле';
+      } else {
+        weightHtml = 'подбери сам';
+      }
+      const logInputs = ex.main ? `
+        <div class="log-inputs">
+          <input type="number" inputmode="decimal" placeholder="кг" data-log-weight="${ex.key}">
+          <input type="number" inputmode="numeric" placeholder="повт." data-log-reps="${ex.key}">
+        </div>` : '';
+      return `
+        <div class="exercise-row" style="flex-direction:column;align-items:stretch">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="exercise-name">${ex.name}</div>
+              <div class="exercise-meta">${ex.sets} × ${ex.reps}</div>
+            </div>
+            <div class="exercise-weight">${weightHtml}</div>
+          </div>
+          ${logInputs}
+        </div>`;
+    }).join('');
+  }
+
+  function renderLiftStats() {
+    const el = document.getElementById('lift-stats');
+    el.innerHTML = Object.entries(LIFT_LABELS).map(([key, label]) => {
+      const lift = state.lifts[key];
+      const oneRM = lift.oneRM ? fmtKg(lift.oneRM) + ' кг' : '—';
+      return `<div class="stat-box"><div class="label">${label} — оценка 1ПМ</div><div class="value">${oneRM}</div></div>`;
+    }).join('');
+  }
+
+  function renderWorkout() {
+    const split = currentSplit();
+    if (!split) return;
+    document.getElementById('workout-empty').style.display = 'none';
+    document.getElementById('workout-content').style.display = '';
+    document.getElementById('split-title').textContent = split.label;
+    document.getElementById('split-hint').textContent =
+      state.profile.experience === 'novice'
+        ? 'Линейная прогрессия: выполнил все подходы и повторы — на следующей тренировке вес растёт.'
+        : 'Волновая прогрессия по проценту от максимума: вес меняется от тренировки к тренировке в рамках недели.';
+    if (currentDayIndex >= split.days.length) currentDayIndex = 0;
+    renderDayPicker(split);
+    renderDayContent(split);
+    renderLiftStats();
+  }
+
+  document.getElementById('finish-day').addEventListener('click', () => {
+    const split = currentSplit();
+    if (!split) return;
+    const day = split.days[currentDayIndex];
+    const entries = [];
+    day.exercises.forEach(ex => {
+      if (!ex.main) return;
+      const wInput = document.querySelector(`[data-log-weight="${ex.key}"]`);
+      const rInput = document.querySelector(`[data-log-reps="${ex.key}"]`);
+      const w = Number(wInput && wInput.value) || 0;
+      const r = Number(rInput && rInput.value) || 0;
+      if (w > 0 && r > 0) {
+        entries.push({ key: ex.key, name: ex.name, weight: w, reps: r, targetReps: ex.reps });
+        updateProgression(ex.main, w, r, ex.reps);
+      }
+    });
+    state.logs.push({ date: new Date().toISOString(), dayName: day.name, entries });
+    if (state.logs.length > 200) state.logs.shift();
+    state.nextDayIndex = (currentDayIndex + 1) % split.days.length;
+    currentDayIndex = state.nextDayIndex;
+    saveState();
+    toast('Тренировка записана', 'success');
+    renderWorkout();
+    window.scrollTo(0, 0);
+  });
+
+  function updateProgression(liftKey, weight, reps, targetReps) {
+    const lift = state.lifts[liftKey];
+    const experience = state.profile.experience;
+    const est = estimate1RM(weight, reps);
+    if (est > lift.oneRM) lift.oneRM = est;
+    const success = reps >= Number(targetReps);
+
+    if (experience === 'novice') {
+      const p = PROGRESSION.novice;
+      if (success) {
+        lift.workingWeight = (lift.workingWeight || weight) + p.increment[liftKey];
+        lift.consecutiveFails = 0;
+      } else {
+        lift.consecutiveFails = (lift.consecutiveFails || 0) + 1;
+        if (lift.consecutiveFails >= 2) {
+          lift.workingWeight = round2_5((lift.workingWeight || weight) * p.deloadPercent);
+          lift.consecutiveFails = 0;
+        }
+      }
+    } else {
+      const p = PROGRESSION[experience];
+      if (success) {
+        lift.oneRM = lift.oneRM * (1 + p.weeklyGainPercent);
+        lift.consecutiveFails = 0;
+      } else {
+        lift.consecutiveFails = (lift.consecutiveFails || 0) + 1;
+        if (lift.consecutiveFails >= 2) {
+          lift.oneRM = lift.oneRM * p.deloadPercent;
+          lift.consecutiveFails = 0;
+        }
+      }
+    }
+  }
+
+  function renderNutrition() {
+    if (!state.profile) return;
+    document.getElementById('nutrition-empty').style.display = 'none';
+    document.getElementById('nutrition-content').style.display = '';
+    const p = state.profile;
+
+    let bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age;
+    bmr += p.sex === 'f' ? -161 : 5;
+    const tdee = bmr * ACTIVITY_FACTORS[p.activity].value;
+
+    let calories = tdee;
+    let proteinPerKg = 1.8;
+    if (p.goal === 'bulk') { calories = tdee * 1.12; proteinPerKg = 1.8; }
+    else if (p.goal === 'cut') { calories = tdee * 0.8; proteinPerKg = 2.2; }
+    else if (p.goal === 'recomp') { calories = tdee * 1.03; proteinPerKg = 2.0; }
+    else if (p.goal === 'strength') { calories = tdee * 1.05; proteinPerKg = 1.8; }
+    else { calories = tdee; proteinPerKg = 1.6; }
+
+    const protein = p.weight * proteinPerKg;
+    const fat = (calories * 0.25) / 9;
+    const proteinKcal = protein * 4;
+    const fatKcal = fat * 9;
+    const carbs = Math.max(0, (calories - proteinKcal - fatKcal) / 4);
+
+    document.getElementById('n-calories').textContent = Math.round(calories);
+    document.getElementById('n-protein').textContent = Math.round(protein);
+    document.getElementById('n-fat').textContent = Math.round(fat);
+    document.getElementById('n-carbs').textContent = Math.round(carbs);
+    document.getElementById('n-explain').textContent =
+      `Базовый обмен (Mifflin-St Jeor) ≈ ${Math.round(bmr)} ккал, с учётом активности ≈ ${Math.round(tdee)} ккал/день. ` +
+      `Норма скорректирована под цель «${GOAL_LABELS[p.goal]}». Белок ${proteinPerKg} г/кг — ориентир для сохранения/роста мышц при силовых тренировках.`;
+
+    document.getElementById('n-tips').innerHTML = [
+      'Сон 7–9 часов — основной фактор восстановления и роста силы; недосып снижает результаты прогрессии.',
+      '3–5 приёмов пищи в день, по 20–40 г белка за приём — так проще выбрать дневную норму белка.',
+      'Пей воду по жажде и дополнительно во время тренировок; ориентир — 30–40 мл на кг веса в день.',
+      'Не меняй калорийность резко — на набор/похудение хватает 300–500 ккал отклонения от поддерживающей нормы.',
+    ].map(t => `• ${t}`).join('<br>');
+  }
+
+  // ===== Сканер штрихкодов =====
+  let codeReader = null;
+
+  document.getElementById('start-scan').addEventListener('click', async () => {
+    if (typeof ZXing === 'undefined') {
+      toast('Библиотека сканера не загрузилась (нужен интернет)', 'error');
+      return;
+    }
+    try {
+      codeReader = new ZXing.BrowserMultiFormatReader();
+      const video = document.getElementById('scan-video');
+      video.classList.add('active');
+      document.getElementById('stop-scan').style.display = '';
+      document.getElementById('start-scan').style.display = 'none';
+      await codeReader.decodeFromConstraints(
+        { video: { facingMode: { ideal: 'environment' } } },
+        video,
+        (result) => {
+          if (result) {
+            haptic('success');
+            handleBarcode(result.getText());
+            stopScan();
+          }
+        }
+      );
+    } catch (e) {
+      toast('Нет доступа к камере — введи штрихкод вручную', 'error');
+      stopScan();
+    }
+  });
+
+  function stopScan() {
+    if (codeReader) { codeReader.reset(); codeReader = null; }
+    document.getElementById('scan-video').classList.remove('active');
+    document.getElementById('stop-scan').style.display = 'none';
+    document.getElementById('start-scan').style.display = '';
+  }
+  window.stopScan = stopScan;
+  document.getElementById('stop-scan').addEventListener('click', stopScan);
+
+  document.getElementById('manual-search').addEventListener('click', () => {
+    const code = document.getElementById('manual-barcode').value.trim();
+    if (!code) { toast('Введи штрихкод', 'error'); return; }
+    handleBarcode(code);
+  });
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  async function handleBarcode(code) {
+    const resultEl = document.getElementById('scan-result');
+    resultEl.style.display = '';
+    resultEl.innerHTML = '<p class="hint">Ищу продукт…</p>';
+    try {
+      const resp = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
+      const data = await resp.json();
+      if (!data || data.status !== 1 || !data.product) {
+        resultEl.innerHTML = `<p class="empty-state">Продукт со штрихкодом ${escapeHtml(code)} не найден в базе Open Food Facts.</p>`;
+        return;
+      }
+      renderProduct(data.product, code);
+      resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      resultEl.innerHTML = '<p class="empty-state">Не удалось получить данные о продукте. Проверь интернет-соединение и попробуй ещё раз.</p>';
+    }
+  }
+
+  function traffic(value, low, high) {
+    if (value == null || isNaN(value)) return null;
+    if (value >= high) return 'high';
+    if (value >= low) return 'medium';
+    return 'good';
+  }
+
+  function renderProduct(product, code) {
+    const resultEl = document.getElementById('scan-result');
+    const name = escapeHtml(product.product_name_ru || product.product_name || 'Без названия');
+    const n = product.nutriments || {};
+
+    const novaGroup = product.nova_group;
+    const novaInfo = NOVA_INFO[novaGroup];
+    const nutriscore = (product.nutriscore_grade || '').toLowerCase();
+
+    const additiveTags = product.additives_tags || [];
+    const matched = additiveTags
+      .map(t => t.split(':').pop().toUpperCase())
+      .filter((v, i, arr) => arr.indexOf(v) === i)
+      .map(code => ({ code, info: ADDITIVES_INFO[code] }))
+      .filter(x => x.info);
+
+    const sugar = n['sugars_100g'];
+    const satFat = n['saturated-fat_100g'];
+    const salt = n['salt_100g'];
+    const protein = n['proteins_100g'];
+
+    let html = `<h2>${name}</h2>`;
+    if (product.image_front_small_url) {
+      html += `<img src="${escapeHtml(product.image_front_small_url)}" alt="" style="max-width:100px;border-radius:8px;margin-bottom:10px">`;
+    }
+
+    html += '<div class="row" style="flex-wrap:wrap;gap:6px">';
+    if (novaInfo) html += `<span class="badge ${novaInfo.concern === 'high' ? 'high' : novaInfo.concern === 'good' ? 'good' : 'watch'}">NOVA ${novaGroup}</span>`;
+    if (nutriscore && NUTRISCORE_LABELS[nutriscore]) {
+      const cls = ['a', 'b'].includes(nutriscore) ? 'good' : nutriscore === 'c' ? 'watch' : 'high';
+      html += `<span class="badge ${cls}">Nutri-Score ${nutriscore.toUpperCase()}</span>`;
+    }
+    html += '</div>';
+    if (novaInfo) html += `<p class="hint">${novaInfo.label}</p>`;
+
+    html += '<h3>Пищевая ценность на 100 г</h3><table>';
+    const rows = [
+      ['Энергия', n['energy-kcal_100g'], 'ккал'],
+      ['Белки', protein, 'г'],
+      ['Жиры', n['fat_100g'], 'г'],
+      ['— в т.ч. насыщенные', satFat, 'г'],
+      ['Углеводы', n['carbohydrates_100g'], 'г'],
+      ['— в т.ч. сахара', sugar, 'г'],
+      ['Соль', salt, 'г'],
+    ];
+    rows.forEach(([label, val, unit]) => {
+      if (val == null) return;
+      html += `<tr><td>${label}</td><td>${escapeHtml(val)} ${unit}</td></tr>`;
+    });
+    html += '</table>';
+
+    const flags = [];
+    if (traffic(sugar, 5, 22.5) === 'high') flags.push({ text: 'Высокое содержание сахара', level: 'high' });
+    if (traffic(satFat, 1.5, 5) === 'high') flags.push({ text: 'Высокое содержание насыщенных жиров', level: 'high' });
+    if (traffic(salt, 0.3, 1.5) === 'high') flags.push({ text: 'Высокое содержание соли', level: 'high' });
+    if (protein != null && protein >= 15) flags.push({ text: 'Хороший источник белка', level: 'good' });
+
+    if (flags.length) {
+      html += '<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">' +
+        flags.map(f => `<span class="badge ${f.level}">${f.text}</span>`).join('') + '</div>';
+    }
+
+    html += '<h3>Спорные/потенциально вредные добавки</h3>';
+    if (matched.length === 0) {
+      html += '<p class="hint">Добавок из нашего справочника не найдено в составе (по данным Open Food Facts).</p>';
+    } else {
+      html += matched.map(({ code, info }) => `
+        <div class="additive-item">
+          <span class="name">${code} ${info.name}</span>
+          <span class="badge ${info.concern}">${info.concern === 'high' ? 'высокий риск' : info.concern === 'medium' ? 'умеренный' : 'следить'}</span>
+          <div class="type">${info.type}</div>
+          <div class="note">${info.note}</div>
+        </div>`).join('');
+    }
+
+    html += '<p class="hint" style="margin-top:10px">Данные из открытой базы Open Food Facts, наполняемой сообществом — возможны неточности. Это не медицинская рекомендация.</p>';
+
+    resultEl.innerHTML = html;
+  }
+
+  // ===== Старт =====
+  document.getElementById('loading').remove();
+  document.getElementById('view-profile').classList.add('active');
+  if (state.profile) {
+    renderWorkout();
+    renderNutrition();
+  }
+  updateTgButtons();
+})();
+</script>
+</body>
+</html>
