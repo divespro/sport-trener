@@ -2191,7 +2191,9 @@ const SLIDER_MAX = 500;
 
 // plan — вес по плану (null, если его ещё нет), step — цена деления, min — наименьший вес
 function createWeightSlider(host, { value, plan, step = 2.5, min = step, label, onChange }) {
-  let start = windowFor(value);
+  // Обычно вес и есть план. Если он из черновика, шкала всё равно стоит вокруг плана, как её и оставили
+  let start = windowFor(plan ?? value);
+  if (atEdge()) start = windowFor(value);
   let drag = null;
 
   host.className = 'slider';
@@ -2207,6 +2209,10 @@ function createWeightSlider(host, { value, plan, step = 2.5, min = step, label, 
   function windowFor(v) {
     const center = Math.round(v / step) * step;
     return Math.max(min, Math.min(SLIDER_MAX, center + step * SLIDER_TICKS / 2) - step * SLIDER_TICKS);
+  }
+  function atEdge() {
+    const tick = Math.round((value - start) / step);
+    return tick <= 0 || tick >= SLIDER_TICKS;
   }
   const posOf = v => (v - start) / step / SLIDER_TICKS;
   const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -2249,8 +2255,7 @@ function createWeightSlider(host, { value, plan, step = 2.5, min = step, label, 
 
   // Сдвигает шкалу, когда вес у края или за ним
   function recenter() {
-    const tick = Math.round((value - start) / step);
-    if (tick > 0 && tick < SLIDER_TICKS) return;
+    if (!atEdge()) return;
     const old = start;
     start = windowFor(value);
     if (start === old) return;
@@ -2734,6 +2739,68 @@ TelegramApp.load().then(function () {
   });
   Motion.dragScroll(document.getElementById('day-picker'));
 
+  // ---------- черновик тренировки ----------
+  // Вес и повторы, которые ещё не записаны. Лежат отдельно от state: он уходит в облако Telegram
+  // и отвечает за историю, а черновик меняется при каждом нажатии и нужен только на этом устройстве.
+  // Формат: { '3-0': { savedAt, lifts: { bench: { weight: '72,5', reps: '5' } } } }, где 3-0 — первый день из трёх.
+  const DRAFT_KEY = 'gymApp.draft.v1';
+  const DRAFT_TTL = 24 * 60 * 60 * 1000; // позже это уже прошлая тренировка, сегодняшней датой её записывать нельзя
+  let shownDraft = null; // ключ дня, чьи поля сейчас на экране; null — тренировка записана, сохранять нечего
+
+  // Число дней в ключе не даёт черновику попасть в чужой день, когда меняется сплит
+  function draftKey(split, dayIndex) { return `${split.days.length}-${dayIndex}`; }
+
+  function readDrafts() {
+    try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function isFresh(draft) { return !!(draft && draft.lifts) && Date.now() - draft.savedAt < DRAFT_TTL; }
+
+  // draft = null — удалить черновик этого дня. Устаревшие черновики других дней заодно вычищаются.
+  function writeDraft(key, draft) {
+    const drafts = Object.fromEntries(Object.entries(readDrafts()).filter(([k, d]) => k !== key && isFresh(d)));
+    if (draft) drafts[key] = draft;
+    try {
+      if (Object.keys(drafts).length) localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts));
+      else localStorage.removeItem(DRAFT_KEY);
+    } catch (e) { /* хранилище недоступно: поля живут, пока открыт этот день */ }
+  }
+
+  // Сохраняет только то, что человек изменил: нетронутый вес при возврате снова возьмётся из плана
+  function saveDraft() {
+    if (!shownDraft) return;
+    const lifts = {};
+    dayContentEl.querySelectorAll('.lift').forEach(lift => {
+      const input = lift.querySelector('[data-log-weight]');
+      const reps = lift.querySelector('[data-log-reps]').value;
+      const extra = EXTRA_WEIGHTS[input.dataset.logWeight];
+      const kg = parseKg(input.value);
+      const entry = {};
+      // defaultValue — вес, который подставил план. Пустое поле — это «свой вес», а в остальных упражнениях веса просто нет
+      if (kg !== parseKg(input.defaultValue) && (kg > 0 || (extra && extra.own))) entry.weight = input.value;
+      if (reps !== '') entry.reps = reps;
+      if (Object.keys(entry).length) lifts[input.dataset.logWeight] = entry;
+    });
+    writeDraft(shownDraft, Object.keys(lifts).length ? { savedAt: Date.now(), lifts } : null);
+  }
+
+  // День, который заполняли последним, или null, если незаписанных тренировок нет
+  function unfinishedDay(split) {
+    const drafts = readDrafts();
+    let last = null;
+    split.days.forEach((d, i) => {
+      const draft = drafts[draftKey(split, i)];
+      if (isFresh(draft) && (!last || draft.savedAt > last.savedAt)) last = { i, savedAt: draft.savedAt };
+    });
+    return last && last.i;
+  }
+
+  // Приложение могло пролежать открытым в фоне дольше суток: старые цифры убираем и с экрана
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    const draft = readDrafts()[shownDraft];
+    if (draft && !isFresh(draft)) renderDayContent(currentSplit());
+  });
+
   function liftHtml(ex) {
     const w = computeWorkingWeight(ex.main, ex.reps);
     const onBar = BARBELL_LIFTS.includes(ex.main);
@@ -2799,7 +2866,7 @@ TelegramApp.load().then(function () {
       step: extra ? extra.step : undefined,
       min: extra && extra.own ? 0 : undefined,
       label: input.getAttribute('aria-label'),
-      onChange: v => { input.value = v ? ruNum(v) : ''; updateLift(lift); },
+      onChange: v => { input.value = v ? ruNum(v) : ''; updateLift(lift); saveDraft(); },
     }));
   }
 
@@ -2835,7 +2902,14 @@ TelegramApp.load().then(function () {
     el.innerHTML = day.exercises.map(ex =>
       (ex === firstEmpty ? '<p class="hint first-weight">Где стоит «?», впиши вес, с которым работал: последние два повтора должны идти тяжело. На следующую тренировку приложение посчитает его само.</p>' : '') +
       (ex.main ? liftHtml(ex) : extraHtml(ex))).join('');
+    shownDraft = draftKey(split, currentDayIndex);
+    const draft = readDrafts()[shownDraft];
+    const saved = isFresh(draft) ? draft.lifts : {};
     el.querySelectorAll('.lift').forEach(lift => {
+      const input = lift.querySelector('[data-log-weight]');
+      const { weight, reps } = saved[input.dataset.logWeight] || {};
+      if (weight !== undefined) input.value = weight; // не в разметку: defaultValue должен остаться весом из плана
+      if (reps !== undefined) lift.querySelector('[data-log-reps]').value = reps;
       mountSlider(lift);
       updateLift(lift);
     });
@@ -2855,6 +2929,7 @@ TelegramApp.load().then(function () {
     input.value = next;
     Motion.roll(input, step);
     updateLogCount();
+    saveDraft();
   });
   dayContentEl.addEventListener('change', e => {
     if (!e.target.matches('[data-log-weight]')) return;
@@ -2869,6 +2944,7 @@ TelegramApp.load().then(function () {
   dayContentEl.addEventListener('input', e => {
     if (e.target.matches('[data-log-weight]')) updateLift(e.target.closest('.lift'));
     if (e.target.matches('[data-log-reps]')) updateLogCount();
+    if (e.target.matches('[data-log-weight], [data-log-reps]')) saveDraft();
   });
 
   TechButtons.attach(dayContentEl);
@@ -2964,6 +3040,8 @@ TelegramApp.load().then(function () {
     state.nextDayIndex = (currentDayIndex + 1) % split.days.length;
     currentDayIndex = state.nextDayIndex;
     saveState();
+    writeDraft(shownDraft, null);
+    shownDraft = null; // под плашкой ещё видны поля записанного дня, в черновик следующего они попасть не должны
     if (results.length) {
       showDone(results, split);
     } else {
@@ -3390,6 +3468,8 @@ TelegramApp.load().then(function () {
   // ---------- первичная отрисовка ----------
   renderEvidence('training-evidence', TRAINING_EVIDENCE);
   if (state.profile) {
+    const unfinished = unfinishedDay(currentSplit());
+    if (unfinished !== null) currentDayIndex = unfinished;
     renderWorkout();
     renderNutrition();
   }
