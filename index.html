@@ -366,9 +366,22 @@ input[type=number]::-webkit-inner-spin-button { appearance: none; margin: 0; }
 }
 .is-still .slider-thumb, .is-still .slider-diff { transition: none; }
 
-/* ---------- вспомогательные упражнения ---------- */
-.assist { margin: 0 0 36px; }
-.assist .exercise-row { padding: 11px 0; border-bottom: 1px solid var(--hair); }
+/* ---------- остальные упражнения: та же карточка, но компактная ---------- */
+.lift-extra { margin-bottom: 14px; padding-top: 18px; border-top: 1px solid var(--hair); }
+.extra-log {
+  display: grid;
+  grid-template-columns: 1fr 152px;
+  align-items: center;
+  gap: 2px 16px;
+  margin-top: 12px;
+}
+.lift-extra .weight input { height: 44px; margin-right: 6px; font-size: 34px; line-height: 44px; }
+.lift-extra .weight input.long { font-size: 27px; }
+.lift-extra .weight span { margin-right: 3px; font-size: 22px; }
+.extra-log small { color: var(--steel); font-size: 14px; }
+.extra-log small:last-child { text-align: center; }
+.weight input:placeholder-shown { border-bottom: 2px solid var(--line); border-radius: 0; } /* сюда нужно вписать */
+.first-weight { margin: 0 0 18px; }
 .figures div {
   display: flex;
   justify-content: space-between;
@@ -378,8 +391,7 @@ input[type=number]::-webkit-inner-spin-button { appearance: none; margin: 0; }
   border-bottom: 1px solid var(--hair);
 }
 .figures dd { white-space: nowrap; font-weight: 700; }
-.assist-note { margin: -24px 0 36px; }
-.log-count { margin: 0 0 10px; color: var(--steel); font-size: 15px; }
+.log-count { margin: 26px 0 10px; color: var(--steel); font-size: 15px; }
 
 /* ---------- история и пояснения с источниками ---------- */
 .history-item { padding: 14px 0; border-bottom: 1px solid var(--hair); }
@@ -479,6 +491,7 @@ input[type=number]::-webkit-inner-spin-button { appearance: none; margin: 0; }
 }
 
 .lift .tech-row { margin-top: 16px; }
+.lift-extra .tech-row { margin-top: 0; }
 
 /* ---------- техника: тексты и рисунки (technique.js) ---------- */
 .t-work { display: flex; align-items: baseline; gap: 8px; }
@@ -1379,6 +1392,35 @@ const PROGRESSION = {
     weeklyGainPercent: 0.0035, // более медленный рост
     deloadPercent: 0.92,
   },
+  // упражнения из EXTRA_WEIGHTS, одинаково для любого опыта; считаем от веса, который человек поднял
+  extra: {
+    successesToAdd: 2,   // тренировок подряд с одним весом и всеми повторами, чтобы прибавить шаг
+    failsToDrop: 2,      // неудач подряд, чтобы снизить вес
+    deloadPercent: 0.9,
+  },
+};
+
+// Упражнения без расчёта от максимума: первый вес человек вписывает сам, следующий считает приложение.
+// step — шаг ползунка и прибавки, кг; own — вписывают добавку к своему весу, можно 0; note — какой вес вписывать
+const EXTRA_WEIGHTS = {
+  incline_bench: { step: 2.5, note: 'вес одной гантели' },
+  dips: { step: 2.5, own: true, note: 'к своему весу' },
+  cable_fly: { step: 2.5, note: 'на каждой стороне' },
+  pullup: { step: 2.5, own: true, note: 'к своему весу' },
+  hyperextension: { step: 2.5, own: true, note: 'к своему весу' },
+  leg_press: { step: 5, note: 'без веса платформы' },
+  leg_curl: { step: 2.5, note: 'вес на тренажёре' },
+  leg_ext: { step: 2.5, note: 'вес на тренажёре' },
+  calf: { step: 2.5, own: true, note: 'к своему весу' },
+  ohp: { step: 2.5, note: 'вместе с грифом' },
+  lateral_raise: { step: 1, note: 'вес одной гантели' },
+  rear_delt: { step: 1, note: 'вес одной гантели' },
+  face_pull: { step: 2.5, note: 'вес на блоке' },
+  hammer_curl: { step: 1, note: 'вес одной гантели' },
+  skull_crusher: { step: 2.5, note: 'вместе с грифом' },
+  lunges: { step: 2.5, note: 'вес одной гантели' },
+  bulgarian: { step: 2.5, own: true, note: 'в каждой руке' },
+  hip_thrust: { step: 5, note: 'вместе с грифом' },
 };
 
 // Ориентировочный % от 1ПМ по целевому числу повторов (для generации рабочего веса intermediate/advanced)
@@ -2142,13 +2184,13 @@ function drawPlates(el, total) {
 </script>
 <script>
 // Ползунок веса: блин едет по шкале, прилипает к делениям и пружинит, когда его отпускают.
-// Шкала показывает план ±10 кг. Если остановиться у края, она сдвигается, и выбранный вес снова в центре.
+// Шкала показывает план ±4 шага. Если остановиться у края, она сдвигается, и выбранный вес снова в центре.
 
-const SLIDER_STEP = 2.5;
 const SLIDER_TICKS = 8;     // промежутков между делениями
 const SLIDER_MAX = 500;
 
-function createWeightSlider(host, { value, plan, label, onChange }) {
+// plan — вес по плану (null, если его ещё нет), step — цена деления, min — наименьший вес
+function createWeightSlider(host, { value, plan, step = 2.5, min = step, label, onChange }) {
   let start = windowFor(value);
   let drag = null;
 
@@ -2156,34 +2198,39 @@ function createWeightSlider(host, { value, plan, label, onChange }) {
   host.tabIndex = 0;
   host.setAttribute('role', 'slider');
   host.setAttribute('aria-label', label);
-  host.setAttribute('aria-valuemin', SLIDER_STEP);
+  host.setAttribute('aria-valuemin', min);
   host.setAttribute('aria-valuemax', SLIDER_MAX);
   host.innerHTML = '<div class="slider-scale"><i class="slider-line"></i><i class="slider-diff"></i><div class="slider-ticks"></div><b class="slider-thumb"></b></div>';
   const scale = host.firstElementChild;
   const ticksEl = host.querySelector('.slider-ticks');
 
   function windowFor(v) {
-    const center = Math.round(v / SLIDER_STEP) * SLIDER_STEP;
-    return Math.max(SLIDER_STEP, Math.min(SLIDER_MAX, center + SLIDER_STEP * SLIDER_TICKS / 2) - SLIDER_STEP * SLIDER_TICKS);
+    const center = Math.round(v / step) * step;
+    return Math.max(min, Math.min(SLIDER_MAX, center + step * SLIDER_TICKS / 2) - step * SLIDER_TICKS);
   }
-  const posOf = v => (v - start) / SLIDER_STEP / SLIDER_TICKS;
-  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const posOf = v => (v - start) / step / SLIDER_TICKS;
+  const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
   function drawTicks() {
+    const tick = (v, text, isPlan) =>
+      `<i class="slider-tick${isPlan ? ' is-plan' : ''}" style="left:${posOf(v) * 100}%"><span>${text}</span></i>`;
+    const hasPlan = plan != null && plan >= start && plan <= start + step * SLIDER_TICKS;
     let html = '';
     for (let i = 0; i <= SLIDER_TICKS; i++) {
-      const v = start + i * SLIDER_STEP;
-      const isPlan = v === plan;
-      const text = isPlan ? (v % 5 ? 'план' : `план ${ruNum(v)}`) : v % 5 ? '' : ruNum(v);
-      html += `<i class="slider-tick${isPlan ? ' is-plan' : ''}" style="left:${i / SLIDER_TICKS * 100}%"><span>${text}</span></i>`;
+      const v = start + i * step;
+      const major = v % (step * 2) === 0;   // подписаны деления через одно
+      if (hasPlan && v === plan) continue;
+      const crowded = hasPlan && Math.abs(v - plan) < step; // вписанный вес, например 21 кг, стоит между делениями
+      html += tick(v, major && !crowded ? ruNum(v) : '');
     }
+    if (hasPlan) html += tick(plan, plan % (step * 2) ? 'план' : `план ${ruNum(plan)}`, true);
     ticksEl.innerHTML = html;
   }
 
   // pos — где рисовать блин: во время движения он между делениями, в покое точно на весе
   function paint(pos = posOf(value)) {
     const p = clamp(pos, 0, 1);
-    const from = clamp(posOf(plan), 0, 1);
+    const from = plan == null ? p : clamp(posOf(plan), 0, 1);
     scale.style.setProperty('--pos', p);
     scale.style.setProperty('--from', Math.min(p, from));
     scale.style.setProperty('--len', Math.abs(p - from));
@@ -2192,7 +2239,7 @@ function createWeightSlider(host, { value, plan, label, onChange }) {
   }
 
   function pick(v, { buzz } = {}) {
-    const next = clamp(v, SLIDER_STEP, SLIDER_MAX);
+    const next = clamp(v, min, SLIDER_MAX);
     if (next === value) return;
     value = next;
     if (buzz && window.TelegramApp?.active) TelegramApp.tick();
@@ -2202,13 +2249,13 @@ function createWeightSlider(host, { value, plan, label, onChange }) {
 
   // Сдвигает шкалу, когда вес у края или за ним
   function recenter() {
-    const step = Math.round((value - start) / SLIDER_STEP);
-    if (step > 0 && step < SLIDER_TICKS) return;
+    const tick = Math.round((value - start) / step);
+    if (tick > 0 && tick < SLIDER_TICKS) return;
     const old = start;
     start = windowFor(value);
     if (start === old) return;
     drawTicks();
-    const shift = (start - old) / SLIDER_STEP / SLIDER_TICKS * scale.clientWidth;
+    const shift = (start - old) / step / SLIDER_TICKS * scale.clientWidth;
     host.classList.add('is-still');
     paint();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -2247,7 +2294,7 @@ function createWeightSlider(host, { value, plan, label, onChange }) {
     const raw = stepsAt(e.clientX - drag.grab);
     const tick = Math.round(raw);
     const off = raw - tick;
-    pick(start + tick * SLIDER_STEP, { buzz: true });
+    pick(start + tick * step, { buzz: true });
     // Магнит: у деления блин почти стоит, на середине пути догоняет палец
     paint((tick + Math.sign(off) * Math.pow(Math.abs(off) * 2, 2.2) / 2) / SLIDER_TICKS);
   });
@@ -2264,7 +2311,7 @@ function createWeightSlider(host, { value, plan, label, onChange }) {
 
   host.addEventListener('pointerup', e => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (!drag.moved && !drag.onThumb) pick(start + Math.round(stepsAt(e.clientX)) * SLIDER_STEP, { buzz: true });
+    if (!drag.moved && !drag.onThumb) pick(start + Math.round(stepsAt(e.clientX)) * step, { buzz: true });
     release(false);
   });
   host.addEventListener('pointercancel', () => release(true));
@@ -2272,12 +2319,12 @@ function createWeightSlider(host, { value, plan, label, onChange }) {
   // ---------- клавиатура ----------
   host.addEventListener('keydown', e => {
     if (e.key === 'Escape' && drag) { e.preventDefault(); release(true); return; }
-    const below = Math.ceil(value / SLIDER_STEP - 1) * SLIDER_STEP;
-    const above = Math.floor(value / SLIDER_STEP + 1) * SLIDER_STEP;
+    const below = Math.ceil(value / step - 1) * step;
+    const above = Math.floor(value / step + 1) * step;
     const next = {
       ArrowRight: above, ArrowUp: above, ArrowLeft: below, ArrowDown: below,
-      PageUp: value + 10, PageDown: value - 10,
-      Home: start, End: start + SLIDER_TICKS * SLIDER_STEP,
+      PageUp: value + step * 4, PageDown: value - step * 4,
+      Home: start, End: start + SLIDER_TICKS * step,
     }[e.key];
     if (next === undefined) return;
     e.preventDefault();
@@ -2292,7 +2339,7 @@ function createWeightSlider(host, { value, plan, label, onChange }) {
 
   return {
     // Вес вписали руками: блин переезжает, шкала при необходимости тоже
-    set(v) { if (!v || v === value) return; value = clamp(v, 0, SLIDER_MAX); settle(); },
+    set(v) { if ((!v && min > 0) || v === value) return; value = clamp(v, 0, SLIDER_MAX); settle(); },
     done() { host.classList.add('is-done'); },
   };
 }
@@ -2436,7 +2483,6 @@ TelegramApp.load().then(function () {
     if (reps <= 1) return weight;
     return weight * (1 + reps / 30); // формула Эпли
   }
-  function fmtKg(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }
   // Всё, что пришло извне (Open Food Facts, ответ Claude, ввод), вставляется в разметку только через escapeHtml
   function escapeHtml(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -2537,6 +2583,7 @@ TelegramApp.load().then(function () {
   Object.keys(LIFT_LABELS).forEach(key => {
     if (!state.lifts[key]) state.lifts[key] = { oneRM: 0, workingWeight: 0, consecutiveFails: 0 };
   });
+  if (!state.extra) state.extra = {}; // вес в упражнениях из EXTRA_WEIGHTS: { weight, successes, fails }
   const liftInputsEl = document.getElementById('lift-inputs');
   liftInputsEl.innerHTML = '<span></span><span class="head">кг</span><span class="head">повторы</span>' +
     Object.entries(LIFT_LABELS).map(([key, label]) => `
@@ -2636,6 +2683,22 @@ TelegramApp.load().then(function () {
     return round2_5(lift.oneRM * percent);
   }
 
+  // Вес в остальных упражнениях. null — человек его ещё не вписывал.
+  function extraWeight(key) {
+    if (state.extra[key]) return state.extra[key].weight;
+    return EXTRA_WEIGHTS[key].own ? 0 : null;
+  }
+
+  function plannedWeight(ex) {
+    return ex.main ? computeWorkingWeight(ex.main, ex.reps) : extraWeight(ex.key);
+  }
+
+  // «22,5 кг», а для упражнений со своим весом «+5 кг» или «свой вес»
+  function weightText(key, weight) {
+    if (!EXTRA_WEIGHTS[key] || !EXTRA_WEIGHTS[key].own) return `${ruNum(weight)} кг`;
+    return weight ? `+${ruNum(weight)} кг` : 'свой вес';
+  }
+
   function dayTitle(day) { return day.name.split('—').pop().trim(); }
 
   function renderDayPicker(split) {
@@ -2683,21 +2746,61 @@ TelegramApp.load().then(function () {
     const plan = `
       <p class="plan"><b>${ex.sets} ${plural(ex.sets, 'подход', 'подхода', 'подходов')} по ${ex.reps}</b>
         ${wave ? `<span>${wave.label[0].toUpperCase()}${wave.label.slice(1)}, ${Math.round(wave.factor * 100)}%</span>` : ''}
-        ${w ? '<span data-note></span>' : '<button class="link" data-goto="profile">Укажи свой подход в профиле</button>'}</p>`;
+        ${w ? '<span data-note></span>' : '<span>Впиши вес или</span><button class="link" data-goto="profile">укажи подход в профиле</button>'}</p>`;
     return `
       <section class="lift exercise-row ${onBar ? 'lift-bar' : 'lift-cable'}">
         <h2 class="lift-name">${ex.name}</h2>
         ${onBar ? `<div class="bar">${weight}<div class="plates" aria-hidden="true"></div>${plan}</div>` : weight + plan}
-        ${w ? '<div data-slider></div>' : ''}
-        <div class="reps"><span>Сделано повторов</span>
-          <div class="stepper">
-            <button data-step-reps="-1" aria-label="На повтор меньше">−</button>
-            <input type="number" inputmode="numeric" aria-label="${ex.name}, сделано повторов" placeholder="${ex.reps}" data-log-reps="${ex.key}">
-            <button data-step-reps="1" aria-label="На повтор больше">+</button>
-          </div>
-        </div>
+        <div data-slider hidden></div>
+        <div class="reps"><span>Сделано повторов</span>${stepperHtml(ex)}</div>
         ${TechButtons.html(ex.key)}
       </section>`;
+  }
+
+  function stepperHtml(ex) {
+    return `
+      <div class="stepper">
+        <button data-step-reps="-1" aria-label="На повтор меньше">−</button>
+        <input type="number" inputmode="numeric" aria-label="${ex.name}, сделано повторов" placeholder="${ex.reps}" data-log-reps="${ex.key}">
+        <button data-step-reps="1" aria-label="На повтор больше">+</button>
+      </div>`;
+  }
+
+  // Карточка упражнения, где первый вес человек вписывает сам
+  function extraHtml(ex) {
+    const { own, note } = EXTRA_WEIGHTS[ex.key];
+    const w = extraWeight(ex.key);
+    return `
+      <section class="lift lift-extra exercise-row">
+        ${TechButtons.html(ex.key, { name: ex.name, sets: `${ex.sets} × ${ex.reps}` })}
+        <div class="extra-log">
+          <div class="weight">${own ? '<span aria-hidden="true">+</span>' : ''}
+            <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" aria-label="${ex.name}, ${note}, кг" placeholder="${own ? '0' : '?'}"
+              value="${w ? ruNum(w) : ''}" data-plan="${w === null ? '' : w}" data-log-weight="${ex.key}">кг
+          </div>
+          ${stepperHtml(ex)}
+          <small>${note}</small><small>сделано повторов</small>
+        </div>
+        <div data-slider hidden></div>
+      </section>`;
+  }
+
+  // Ползунок появляется, как только известен вес: из плана или вписанный руками
+  function mountSlider(lift) {
+    const host = lift.querySelector('[data-slider]');
+    const input = lift.querySelector('[data-log-weight]');
+    const extra = EXTRA_WEIGHTS[input.dataset.logWeight];
+    const value = parseKg(input.value);
+    if (sliders.has(lift) || (!value && !(extra && extra.own))) return;
+    host.hidden = false;
+    sliders.set(lift, createWeightSlider(host, {
+      value,
+      plan: input.dataset.plan === '' ? null : Number(input.dataset.plan),
+      step: extra ? extra.step : undefined,
+      min: extra && extra.own ? 0 : undefined,
+      label: input.getAttribute('aria-label'),
+      onChange: v => { input.value = v ? ruNum(v) : ''; updateLift(lift); },
+    }));
   }
 
   // Приводит штангу и подпись в соответствие с весом в поле.
@@ -2728,32 +2831,12 @@ TelegramApp.load().then(function () {
   function renderDayContent(split) {
     const day = split.days[currentDayIndex];
     const el = document.getElementById('day-content');
-    let html = '';
-    let assist = [];
-    const flush = () => {
-      if (assist.length) html += `<div class="assist">${assist.join('')}</div>`;
-      assist = [];
-    };
-    day.exercises.forEach(ex => {
-      if (ex.main) { flush(); html += liftHtml(ex); }
-      else assist.push(`<div class="exercise-row">${TechButtons.html(ex.key, { name: ex.name, sets: `${ex.sets} × ${ex.reps}` })}</div>`);
-    });
-    flush();
-    if (day.exercises.some(ex => !ex.main)) {
-      html += '<p class="hint assist-note">Где вес не указан, подбирай сам: последние два повтора должны идти тяжело.</p>';
-    }
-    el.innerHTML = html;
+    const firstEmpty = day.exercises.find(ex => !ex.main && extraWeight(ex.key) === null);
+    el.innerHTML = day.exercises.map(ex =>
+      (ex === firstEmpty ? '<p class="hint first-weight">Где стоит «?», впиши вес, с которым работал: последние два повтора должны идти тяжело. На следующую тренировку приложение посчитает его само.</p>' : '') +
+      (ex.main ? liftHtml(ex) : extraHtml(ex))).join('');
     el.querySelectorAll('.lift').forEach(lift => {
-      const host = lift.querySelector('[data-slider]');
-      const input = lift.querySelector('[data-log-weight]');
-      if (host) {
-        sliders.set(lift, createWeightSlider(host, {
-          value: parseKg(input.value),
-          plan: Number(input.dataset.plan),
-          label: input.getAttribute('aria-label'),
-          onChange: v => { input.value = ruNum(v); updateLift(lift); },
-        }));
-      }
+      mountSlider(lift);
       updateLift(lift);
     });
     updateLogCount();
@@ -2775,8 +2858,13 @@ TelegramApp.load().then(function () {
   });
   dayContentEl.addEventListener('change', e => {
     if (!e.target.matches('[data-log-weight]')) return;
-    const slider = sliders.get(e.target.closest('.lift'));
-    if (slider) slider.set(parseKg(e.target.value));
+    const lift = e.target.closest('.lift');
+    if (sliders.has(lift)) sliders.get(lift).set(parseKg(e.target.value));
+    else mountSlider(lift);
+  });
+  // Нажал на вес — он выделен целиком, можно сразу печатать новый
+  dayContentEl.addEventListener('focusin', e => {
+    if (e.target.matches('[data-log-weight]')) e.target.select();
   });
   dayContentEl.addEventListener('input', e => {
     if (e.target.matches('[data-log-weight]')) updateLift(e.target.closest('.lift'));
@@ -2811,7 +2899,7 @@ TelegramApp.load().then(function () {
       const entries = (log.entries || []).map(e => {
         const done = e.reps >= Number(e.targetReps);
         return `<div class="history-entry"><span>${escapeHtml(e.name)}</span>` +
-          `<span class="${done ? 'done' : 'missed'}">${escapeHtml(fmtKg(e.weight))} кг × ${escapeHtml(e.reps)}${done ? ' ✓' : ` из ${escapeHtml(e.targetReps)}`}</span></div>`;
+          `<span class="${done ? 'done' : 'missed'}">${escapeHtml(weightText(e.key, Number(e.weight) || 0))} × ${escapeHtml(e.reps)}${done ? ' ✓' : ` из ${escapeHtml(e.targetReps)}`}</span></div>`;
       }).join('');
       return `<div class="history-item"><div class="history-head"><span>${escapeHtml(log.dayName)}</span><span class="date">${dateText}</span></div>` +
         `${entries || '<div class="history-entry"><span>Веса не записаны</span></div>'}</div>`;
@@ -2831,6 +2919,8 @@ TelegramApp.load().then(function () {
       state.profile.experience === 'novice'
         ? 'Линейная прогрессия: выполнил все подходы и повторы — на следующей тренировке вес растёт. Бицепс и трицепс прибавляют после двух успешных тренировок подряд.'
         : 'Волновая прогрессия: у каждого упражнения по кругу идут лёгкая (90%), средняя (95%) и тяжёлая (100%) тренировки. Выполнил все повторы — оценка максимума растёт.';
+    document.getElementById('split-hint').textContent +=
+      ' В остальных упражнениях первый вес вписываешь ты. Две тренировки подряд с одним весом и всеми повторами — прибавка, две неудачи подряд — вес снижается на 10%.';
     if (currentDayIndex >= split.days.length) currentDayIndex = 0;
     renderDayPicker(split);
     renderDayContent(split);
@@ -2844,22 +2934,30 @@ TelegramApp.load().then(function () {
     if (!split) return;
     // Двойное нажатие не должно записать ещё и следующий день
     if (doneSheet.open || Date.now() - finishedAt < 1000) return;
-    finishedAt = Date.now();
     const day = split.days[currentDayIndex];
+    const done = day.exercises.map(ex => ({
+      ex,
+      input: document.querySelector(`[data-log-weight="${ex.key}"]`),
+      weight: parseKg(document.querySelector(`[data-log-weight="${ex.key}"]`).value),
+      reps: Number(document.querySelector(`[data-log-reps="${ex.key}"]`).value) || 0,
+    })).filter(d => d.reps > 0);
+    // Повторы без веса молча не выбрасываем
+    const noWeight = done.find(d => d.weight <= 0 && !(EXTRA_WEIGHTS[d.ex.key] && EXTRA_WEIGHTS[d.ex.key].own));
+    if (noWeight) {
+      toast(`Впиши вес: ${noWeight.ex.name}`);
+      noWeight.input.focus({ preventScroll: true });
+      noWeight.input.closest('.lift').scrollIntoView({ block: 'center', behavior: Motion.scrollBehavior() });
+      return;
+    }
+    finishedAt = Date.now();
     const entries = [];
     const results = [];
-    day.exercises.forEach(ex => {
-      if (!ex.main) return;
-      const wInput = document.querySelector(`[data-log-weight="${ex.key}"]`);
-      const rInput = document.querySelector(`[data-log-reps="${ex.key}"]`);
-      const w = parseKg(wInput && wInput.value);
-      const r = Number(rInput && rInput.value) || 0;
-      if (w > 0 && r > 0) {
-        entries.push({ key: ex.key, name: ex.name, weight: w, reps: r, targetReps: ex.reps });
-        const planned = computeWorkingWeight(ex.main, ex.reps);
-        updateProgression(ex.main, w, r, ex.reps);
-        results.push({ ex, reps: r, planned, next: computeWorkingWeight(ex.main, ex.reps) });
-      }
+    done.forEach(({ ex, weight, reps }) => {
+      entries.push({ key: ex.key, name: ex.name, weight, reps, targetReps: ex.reps });
+      const planned = plannedWeight(ex);
+      if (ex.main) updateProgression(ex.main, weight, reps, ex.reps);
+      else updateExtra(ex, weight, reps);
+      results.push({ ex, weight, reps, planned, next: plannedWeight(ex) });
     });
     state.logs.push({ date: new Date().toISOString(), dayName: day.name, entries });
     if (state.logs.length > 200) state.logs.shift();
@@ -2884,8 +2982,13 @@ TelegramApp.load().then(function () {
   // Плашка после записи: какой вес будет в следующий раз. Запись к этому моменту уже сохранена.
   const doneSheet = document.getElementById('done-sheet');
 
-  function nextWeightNote({ ex, reps, planned, next }) {
+  function nextWeightNote({ ex, weight, reps, planned, next }) {
     const missed = reps < ex.reps ? `${reps} из ${ex.reps}, ` : '';
+    if (!ex.main) {
+      if (next > weight) return `прибавка ${ruNum(next - weight)} кг`;
+      if (next < weight) return `${missed}снижаем на ${ruNum(weight - next)} кг`;
+      return missed ? `${missed}вес прежний` : 'ещё раз, потом прибавка';
+    }
     if (state.profile.experience !== 'novice') {
       const wave = currentWave(ex.main);
       return `${missed}${wave.label}, ${Math.round(wave.factor * 100)}%`;
@@ -2903,7 +3006,7 @@ TelegramApp.load().then(function () {
       if (sliders.has(lift)) sliders.get(lift).done();
     });
     document.getElementById('done-list').innerHTML = results.map(r =>
-      `<div><dt>${r.ex.name}<small>${nextWeightNote(r)}</small></dt><dd>${ruNum(r.next)} кг</dd></div>`).join('');
+      `<div><dt>${r.ex.name}<small>${nextWeightNote(r)}</small></dt><dd>${weightText(r.ex.key, r.next)}</dd></div>`).join('');
     document.getElementById('done-next').textContent = `Дальше: ${dayTitle(split.days[currentDayIndex]).toLowerCase()}`;
     doneSheet.showModal();
   }
@@ -2952,6 +3055,27 @@ TelegramApp.load().then(function () {
         }
       }
     }
+  }
+
+  // Остальные упражнения считаем от поднятого веса, а не от плана: в зале может не быть нужной гантели
+  function updateExtra(ex, weight, reps) {
+    const { step, own } = EXTRA_WEIGHTS[ex.key];
+    const rule = PROGRESSION.extra;
+    const prev = state.extra[ex.key];
+    const same = prev && prev.weight === weight;
+    const next = { weight, successes: 0, fails: 0 };
+    if (reps >= ex.reps) {
+      next.successes = (same ? prev.successes : 0) + 1;
+      if (next.successes >= rule.successesToAdd) { next.weight = weight + step; next.successes = 0; }
+    } else {
+      next.fails = (same ? prev.fails : 0) + 1;
+      if (next.fails >= rule.failsToDrop) {
+        const lighter = Math.min(weight - step, Math.round(weight * rule.deloadPercent / step) * step);
+        next.weight = Math.max(own ? 0 : Math.min(step, weight), lighter);
+        next.fails = 0;
+      }
+    }
+    state.extra[ex.key] = next;
   }
 
   // ---------- питание ----------
