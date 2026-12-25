@@ -366,6 +366,30 @@ input[type=number]::-webkit-inner-spin-button { appearance: none; margin: 0; }
 }
 .is-still .slider-thumb, .is-still .slider-diff { transition: none; }
 
+/* вес не выбран: блин пустой, один контур */
+.is-empty .slider-thumb { background: radial-gradient(circle, var(--line) 0 4px, var(--ground) 5px 20px, var(--line) 21px); }
+
+/* ---------- разминка (warmup.js) ---------- */
+.warmup { margin-top: 10px; padding: 11px 14px; border-radius: 10px; background: var(--press); }
+.warmup p, .warmup ul { margin: 0; padding: 0; }
+.warmup-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.warmup-head b { flex: none; }
+.warmup-head span { text-align: right; }
+.warmup-head span, .warmup-note, .warmup small { color: var(--steel); font-size: 14px; }
+.warmup li {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.warmup li.wide { grid-template-columns: 1fr auto; }
+.warmup li.wide b { white-space: normal; }
+.warmup li span { font-size: 15px; white-space: normal; }  /* много блинов — в две строки */
+.warmup .warmup-note { padding-top: 6px; line-height: 1.3; }
+
 /* ---------- остальные упражнения: та же карточка, но компактная ---------- */
 .lift-extra { margin-bottom: 14px; padding-top: 18px; border-top: 1px solid var(--hair); }
 .extra-log {
@@ -1018,7 +1042,7 @@ window.TelegramApp = (function () {
           <summary>Как устроена программа</summary>
           <p id="split-hint"></p>
           <div id="training-evidence"></div>
-          <p class="hint">Стартовые проценты, шаг прибавки и волна 90/95/100% взяты из практики, а не из исследований. Максимум посчитан по формуле Эпли: чем больше повторов в подходе, тем он грубее.</p>
+          <p class="hint">Стартовые проценты, шаг прибавки, волна 90/95/100%, повторы и подход с 60% в разминке, а также лёгкие варианты для упражнений со своим весом взяты из практики, а не из исследований. Разминочный вес округляется: штанга до 5 кг, остальное до шага ползунка. Максимум посчитан по формуле Эпли: чем больше повторов в подходе, тем он грубее.</p>
         </details>
       </div>
     </section>
@@ -1401,26 +1425,47 @@ const PROGRESSION = {
 };
 
 // Упражнения без расчёта от максимума: первый вес человек вписывает сам, следующий считает приложение.
-// step — шаг ползунка и прибавки, кг; own — вписывают добавку к своему весу, можно 0; note — какой вес вписывать
+// step — шаг ползунка и прибавки, кг; own — вписывают добавку к своему весу, можно 0; note — какой вес вписывать;
+// around — середина шкалы ползунка, пока веса нет. Это не совет, сколько поднимать, а место, откуда удобно выбирать
 const EXTRA_WEIGHTS = {
-  incline_bench: { step: 2.5, note: 'вес одной гантели' },
+  incline_bench: { step: 2.5, around: 15, note: 'вес одной гантели' },
   dips: { step: 2.5, own: true, note: 'к своему весу' },
-  cable_fly: { step: 2.5, note: 'на каждой стороне' },
+  cable_fly: { step: 2.5, around: 12.5, note: 'на каждой стороне' },
   pullup: { step: 2.5, own: true, note: 'к своему весу' },
   hyperextension: { step: 2.5, own: true, note: 'к своему весу' },
-  leg_press: { step: 5, note: 'без веса платформы' },
-  leg_curl: { step: 2.5, note: 'вес на тренажёре' },
-  leg_ext: { step: 2.5, note: 'вес на тренажёре' },
+  leg_press: { step: 5, around: 80, note: 'без веса платформы' },
+  leg_curl: { step: 2.5, around: 30, note: 'вес на тренажёре' },
+  leg_ext: { step: 2.5, around: 35, note: 'вес на тренажёре' },
   calf: { step: 2.5, own: true, note: 'к своему весу' },
-  ohp: { step: 2.5, note: 'вместе с грифом' },
-  lateral_raise: { step: 1, note: 'вес одной гантели' },
-  rear_delt: { step: 1, note: 'вес одной гантели' },
-  face_pull: { step: 2.5, note: 'вес на блоке' },
-  hammer_curl: { step: 1, note: 'вес одной гантели' },
-  skull_crusher: { step: 2.5, note: 'вместе с грифом' },
-  lunges: { step: 2.5, note: 'вес одной гантели' },
+  ohp: { step: 2.5, around: 30, note: 'вместе с грифом' },
+  lateral_raise: { step: 1, around: 6, note: 'вес одной гантели' },
+  rear_delt: { step: 1, around: 6, note: 'вес одной гантели' },
+  face_pull: { step: 2.5, around: 15, note: 'вес на блоке' },
+  hammer_curl: { step: 1, around: 10, note: 'вес одной гантели' },
+  skull_crusher: { step: 2.5, around: 20, note: 'вместе с грифом' },
+  lunges: { step: 2.5, around: 12.5, note: 'вес одной гантели' },
   bulgarian: { step: 2.5, own: true, note: 'в каждой руке' },
-  hip_thrust: { step: 5, note: 'вместе с грифом' },
+  hip_thrust: { step: 5, around: 50, note: 'вместе с грифом' },
+};
+
+// Разминка перед каждым упражнением. Считает warmup.js.
+const WARMUP = {
+  // доля рабочего веса и повторы. 40 и 80% — из исследования (ribeiro2020), 60% и повторы — из практики
+  sets: [{ percent: 0.4, reps: 8 }, { percent: 0.6, reps: 5 }, { percent: 0.8, reps: 3 }],
+  // упражнения с грифом → самый лёгкий гриф, кг; на бицепс и во французском жиме берут короткий EZ-гриф
+  bars: { bench: 20, squat: 20, row: 20, ohp: 20, hip_thrust: 20, curl: 10, skull_crusher: 10 },
+  barUnit: 5, // штангу для разминки округляем до 5 кг, чтобы не возиться с блинами по 1,25
+  // свой вес легче не сделать, поэтому подводимся другим упражнением
+  helpers: { pullup: 'lat_pulldown' },
+  // или более лёгкими движениями: сначала самое простое, потом почти рабочее
+  easier: {
+    pullup: ['Тяга блока с лёгким весом', 'Подтягивания с резинкой'], // пока вес на блоке неизвестен
+    dips: ['Отжимания от пола', 'Брусья с резинкой'],
+    hyperextension: ['Наклоны стоя без веса', 'Гиперэкстензия до середины'],
+    calf: ['Подъём на носки на полу', 'Со ступеньки, до середины'],
+    bulgarian: ['Приседания без веса', 'Обычные выпады без веса'],
+  },
+  addedPercent: 0.5, // доля добавки к своему весу в последнем подходе
 };
 
 // Ориентировочный % от 1ПМ по целевому числу повторов (для generации рабочего веса intermediate/advanced)
@@ -1447,6 +1492,8 @@ const SOURCES = {
   schoenfeld2021: { label: 'Schoenfeld и др., 2021', title: 'Loading Recommendations for Muscle Strength, Hypertrophy, and Local Endurance', journal: 'Sports', doi: '10.3390/sports9020032' },
   currier2023: { label: 'Currier и др., 2023', title: 'Resistance training prescription for muscle strength and hypertrophy in healthy adults', journal: 'British Journal of Sports Medicine', doi: '10.1136/bjsports-2023-106807' },
   moesgaard2022: { label: 'Moesgaard и др., 2022', title: 'Effects of Periodization on Strength and Muscle Hypertrophy in Volume-Equated Resistance Training Programs', journal: 'Sports Medicine', doi: '10.1007/s40279-021-01636-1' },
+  ribeiro2020: { label: 'Ribeiro и др., 2020', title: 'The Role of Specific Warm-up during Bench Press and Squat Exercises: A Novel Approach', journal: 'International Journal of Environmental Research and Public Health', doi: '10.3390/ijerph17186882' },
+  enes2025: { label: 'Enes и др., 2025', title: 'Warming up to improved performance? Effects of different specific warm-up protocols on neuromuscular performance in trained individuals', journal: 'Sports Medicine and Health Science', doi: '10.1016/j.smhs.2025.08.002' },
   mifflin1990: { label: 'Mifflin и др., 1990', title: 'A new predictive equation for resting energy expenditure in healthy individuals', journal: 'American Journal of Clinical Nutrition', doi: '10.1093/ajcn/51.2.241' },
   morton2018: { label: 'Morton и др., 2018', title: 'Effect of protein supplementation on resistance training-induced gains in muscle mass and strength', journal: 'British Journal of Sports Medicine', doi: '10.1136/bjsports-2017-097608' },
   schoenfeld2018: { label: 'Schoenfeld, Aragon, 2018', title: 'How much protein can the body use in a single meal for muscle-building?', journal: 'Journal of the International Society of Sports Nutrition', doi: '10.1186/s12970-018-0215-1' },
@@ -1468,6 +1515,7 @@ const TRAINING_EVIDENCE = [
   { title: 'Частота', text: 'При одинаковом недельном объёме мышца растёт примерно одинаково и от одной, и от нескольких тренировок в неделю, поэтому сплит по группам мышц работает. Для силы частые тренировки немного полезнее.', src: ['schoenfeld2019', 'pelland2026'] },
   { title: 'Повторы', text: 'Мышцы растут в широком диапазоне повторов, а максимальная сила лучше растёт с весами выше 80% от максимума.', src: ['schoenfeld2021', 'currier2023'] },
   { title: 'Волна', text: 'Тренированным чередование лёгких и тяжёлых тренировок помогает растить силу. У новичков такого преимущества не нашли, поэтому им хватает линейной прогрессии. На рост мышц периодизация заметно не влияет.', src: ['moesgaard2022'] },
+  { title: 'Разминка', text: 'Разминочный вес = рабочий вес × процент: 40, 60 и 80%. В приседе и жиме лёжа разминка с подходом на 80% помогла больше, чем только лёгкая с 40%. Перед подходами по 10 повторов она почти не изменила результат, поэтому в упражнениях на 10–15 повторов её можно сократить до одного подхода, если мало времени.', src: ['ribeiro2020', 'enes2025'] },
 ];
 
 // "Вредные"/спорные добавки — краткая справка. Не медицинская рекомендация, а ориентир для внимательного выбора продуктов.
@@ -2162,11 +2210,23 @@ function platesText(total) {
   if (tooLight) return `Легче грифа ${BAR_KG} кг: возьми EZ-гриф`;
   if (rest > 0.01) return `Блинами не набрать, ближе всего ${ruNum(total - rest * 2)} кг`;
   if (!plates.length) return 'Пустой гриф';
-  const groups = PLATES
+  return `По ${plateGroups(plates)} на сторону`;
+}
+
+// «2×20 + 5»
+function plateGroups(plates) {
+  return PLATES
     .map(p => ({ kg: ruNum(p.kg), n: plates.filter(x => x === p).length }))
     .filter(g => g.n)
-    .map(g => g.n > 1 ? `${g.n}×${g.kg}` : g.kg);
-  return `По ${groups.join(' + ')} на сторону`;
+    .map(g => g.n > 1 ? `${g.n}×${g.kg}` : g.kg)
+    .join(' + ');
+}
+
+// То же для строки разминки, где мало места
+function platesShort(total) {
+  const { plates, tooLight } = platesPerSide(total);
+  if (tooLight) return 'EZ-гриф';
+  return plates.length ? `по ${plateGroups(plates)}` : 'пустой гриф';
 }
 
 // Перерисовывает блины. Надеваются только те, что изменились, — остальные уже висят.
@@ -2189,8 +2249,11 @@ function drawPlates(el, total) {
 const SLIDER_TICKS = 8;     // промежутков между делениями
 const SLIDER_MAX = 500;
 
-// plan — вес по плану (null, если его ещё нет), step — цена деления, min — наименьший вес
-function createWeightSlider(host, { value, plan, step = 2.5, min = step, label, onChange }) {
+// plan — вес по плану (null, если его ещё нет), step — цена деления, min — наименьший вес.
+// value = null — вес не выбран: блин пустой, стоит на around и ждёт первого касания
+function createWeightSlider(host, { value, plan, around, step = 2.5, min = step, label, onChange }) {
+  let empty = value == null;
+  if (empty) value = around;
   // Обычно вес и есть план. Если он из черновика, шкала всё равно стоит вокруг плана, как её и оставили
   let start = windowFor(plan ?? value);
   if (atEdge()) start = windowFor(value);
@@ -2236,22 +2299,27 @@ function createWeightSlider(host, { value, plan, step = 2.5, min = step, label, 
   // pos — где рисовать блин: во время движения он между делениями, в покое точно на весе
   function paint(pos = posOf(value)) {
     const p = clamp(pos, 0, 1);
-    const from = plan == null ? p : clamp(posOf(plan), 0, 1);
+    host.classList.toggle('is-empty', empty);
+    const from = plan == null || empty ? p : clamp(posOf(plan), 0, 1);
     scale.style.setProperty('--pos', p);
     scale.style.setProperty('--from', Math.min(p, from));
     scale.style.setProperty('--len', Math.abs(p - from));
     host.setAttribute('aria-valuenow', value);
-    host.setAttribute('aria-valuetext', `${ruNum(value)} кг`);
+    host.setAttribute('aria-valuetext', empty ? 'вес не выбран' : `${ruNum(value)} кг`);
   }
 
   function pick(v, { buzz } = {}) {
     const next = clamp(v, min, SLIDER_MAX);
-    if (next === value) return;
+    if (next === value && !empty) return;
     value = next;
+    empty = false;
     if (buzz && window.TelegramApp?.active) TelegramApp.tick();
     else if (buzz && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(8);
     onChange(value);
   }
+
+  // Веса снова нет: поле очистили или первый жест отменили
+  function clear() { empty = true; paint(); }
 
   // Сдвигает шкалу, когда вес у края или за ним
   function recenter() {
@@ -2285,7 +2353,7 @@ function createWeightSlider(host, { value, plan, step = 2.5, min = step, label, 
     if (e.button || drag) return;
     const onThumb = e.target.classList.contains('slider-thumb');
     const thumb = host.querySelector('.slider-thumb').getBoundingClientRect();
-    drag = { id: e.pointerId, x: e.clientX, grab: onThumb ? e.clientX - (thumb.left + thumb.width / 2) : 0, onThumb, before: value, moved: false };
+    drag = { id: e.pointerId, x: e.clientX, grab: onThumb ? e.clientX - (thumb.left + thumb.width / 2) : 0, onThumb, before: value, wasEmpty: empty, moved: false };
     host.setPointerCapture(e.pointerId);
     if (onThumb) host.classList.add('is-held');
   });
@@ -2306,17 +2374,24 @@ function createWeightSlider(host, { value, plan, step = 2.5, min = step, label, 
 
   function release(cancelled) {
     if (!drag) return;
-    const { id, before } = drag;
+    const { id, before, wasEmpty } = drag;
     drag = null;
     if (host.hasPointerCapture(id)) host.releasePointerCapture(id);
     host.classList.remove('is-held', 'is-dragging');
+    if (cancelled && wasEmpty) {
+      value = before;
+      if (!empty) onChange(null);
+      clear();
+      return;
+    }
     if (cancelled) pick(before);
     settle();
   }
 
   host.addEventListener('pointerup', e => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (!drag.moved && !drag.onThumb) pick(start + Math.round(stepsAt(e.clientX)) * step, { buzz: true });
+    if (!drag.moved && drag.onThumb && empty) pick(value, { buzz: true });
+    else if (!drag.moved && !drag.onThumb) pick(start + Math.round(stepsAt(e.clientX)) * step, { buzz: true });
     release(false);
   });
   host.addEventListener('pointercancel', () => release(true));
@@ -2344,9 +2419,76 @@ function createWeightSlider(host, { value, plan, step = 2.5, min = step, label, 
 
   return {
     // Вес вписали руками: блин переезжает, шкала при необходимости тоже
-    set(v) { if ((!v && min > 0) || v === value) return; value = clamp(v, 0, SLIDER_MAX); settle(); },
+    set(v) {
+      if (!v && min > 0) { clear(); return; }
+      if (v === value && !empty) return;
+      value = clamp(v, 0, SLIDER_MAX);
+      empty = false;
+      settle();
+    },
     done() { host.classList.add('is-done'); },
   };
+}
+</script>
+<script>
+// Разминка: сколько вешать и сколько раз поднять перед рабочими подходами.
+// Формула: рабочий вес × процент, округлённый до веса, который можно собрать. Проценты и лёгкие варианты — WARMUP в data.js.
+
+// Вес одного разминочного подхода. unit — до скольких кг округляем, floor — легче не бывает (гриф или первая плитка)
+function warmupWeight(work, percent, unit, floor) {
+  let kg = Math.round(work * percent / unit) * unit;
+  if (kg >= work) kg = (Math.ceil(work / unit) - 1) * unit; // разминка всегда легче рабочего веса
+  return Math.max(floor, kg);
+}
+
+// Подходы от лёгкого к тяжёлому: [{ kg, reps, percent }]. percent = null — вес упёрся в floor, а не посчитан.
+function warmupSets(key, work, step) {
+  const bar = WARMUP.bars[key];
+  const unit = bar ? WARMUP.barUnit : step;
+  const floor = bar || step;
+  const result = [];
+  WARMUP.sets.forEach(({ percent, reps }) => {
+    const kg = warmupWeight(work, percent, unit, floor);
+    const last = result[result.length - 1];
+    if (kg >= work || (last && kg <= last.kg)) return; // на малых весах соседние подходы совпадают
+    result.push({ kg, reps, percent: work * percent < floor - unit / 2 ? null : percent });
+  });
+  return result.length ? result : [{ kg: work, reps: WARMUP.sets.at(-1).reps, percent: null }];
+}
+
+// Свой вес: лёгкие варианты движения, а если есть добавка — ещё свой вес и половина добавки
+function warmupOwnRows(key, added, step) {
+  const [first, second, third] = WARMUP.sets.map(s => s.reps);
+  const [easy, almost] = WARMUP.easier[key];
+  if (!added) return [{ what: `${easy} × ${first}` }, { what: `${almost} × ${second}` }];
+  const rows = [{ what: `${easy} × ${first}` }, { what: `Свой вес × ${second}`, formula: 'без добавки' }];
+  const kg = warmupWeight(added, WARMUP.addedPercent, step, 0);
+  if (kg > 0) rows.push({ what: `+${ruNum(kg)} кг × ${third}`, formula: `${ruNum(added)} × ${WARMUP.addedPercent * 100}%` });
+  return rows;
+}
+
+// Содержимое блока «Разминка». work — рабочий вес из поля, 0 — ещё не выбран;
+// helper — рабочий вес в упражнении, которым разминаются вместо этого (подтягивания → верхний блок)
+function warmupHtml(key, work, { step, own, helper }) {
+  // Строка: what — что делать, plates — какие блины, formula — откуда вес. Без plates текст занимает всю ширину
+  const box = (note, rows, after = '') =>
+    `<p class="warmup-head"><b>Разминка</b><span>${note}</span></p><ul>` +
+    rows.map(({ what, plates, formula = '' }) =>
+      `<li${plates ? '' : ' class="wide"'}><b>${what}</b>${plates ? `<span>${plates}</span>` : ''}<small>${formula}</small></li>`).join('') +
+    `</ul>${after && `<p class="warmup-note">${after}</p>`}`;
+  const rowsFor = (exercise, weight, unit) => warmupSets(exercise, weight, unit).map(({ kg, reps, percent }) => ({
+    what: `${ruNum(kg)} кг × ${reps}`,
+    plates: WARMUP.bars[exercise] && platesShort(kg),
+    formula: percent ? `${ruNum(weight)} × ${Math.round(percent * 100)}%` : 'легче не бывает',
+  }));
+
+  if (helper) return box('на верхнем блоке', rowsFor(WARMUP.helpers[key], helper, 2.5), `${ruNum(helper)} кг – твой вес в тяге верхнего блока`);
+  if (own) return box(work ? '' : 'полегче, чем свой вес', warmupOwnRows(key, work, step));
+  if (!work) return box('выбери вес, появятся кг', WARMUP.sets.map(({ percent, reps }) => ({ what: `${Math.round(percent * 100)}% веса × ${reps}` })));
+  const rows = rowsFor(key, work, step);
+  // У жима лёжа, приседа и тяги «на сторону» уже написано под рисунком штанги, у остальных рисунка нет
+  const perSide = EXTRA_WEIGHTS[key] && rows.some(r => r.plates && r.plates.startsWith('по '));
+  return box('рабочий вес × процент', rows, perSide ? 'Блины указаны на одну сторону' : '');
 }
 </script>
 <script>
@@ -2813,12 +2955,13 @@ TelegramApp.load().then(function () {
     const plan = `
       <p class="plan"><b>${ex.sets} ${plural(ex.sets, 'подход', 'подхода', 'подходов')} по ${ex.reps}</b>
         ${wave ? `<span>${wave.label[0].toUpperCase()}${wave.label.slice(1)}, ${Math.round(wave.factor * 100)}%</span>` : ''}
-        ${w ? '<span data-note></span>' : '<span>Впиши вес или</span><button class="link" data-goto="profile">укажи подход в профиле</button>'}</p>`;
+        ${w ? '<span data-note></span>' : '<span>Выбери вес или</span><button class="link" data-goto="profile">укажи подход в профиле</button>'}</p>`;
     return `
-      <section class="lift exercise-row ${onBar ? 'lift-bar' : 'lift-cable'}">
+      <section data-main="${ex.main}" class="lift exercise-row ${onBar ? 'lift-bar' : 'lift-cable'}">
         <h2 class="lift-name">${ex.name}</h2>
         ${onBar ? `<div class="bar">${weight}<div class="plates" aria-hidden="true"></div>${plan}</div>` : weight + plan}
-        <div data-slider hidden></div>
+        <div data-slider></div>
+        <div class="warmup" data-warmup></div>
         <div class="reps"><span>Сделано повторов</span>${stepperHtml(ex)}</div>
         ${TechButtons.html(ex.key)}
       </section>`;
@@ -2848,23 +2991,23 @@ TelegramApp.load().then(function () {
           ${stepperHtml(ex)}
           <small>${note}</small><small>сделано повторов</small>
         </div>
-        <div data-slider hidden></div>
+        <div data-slider></div>
+        <div class="warmup" data-warmup></div>
       </section>`;
   }
 
-  // Ползунок появляется, как только известен вес: из плана или вписанный руками
+  // Ползунок есть под каждым упражнением. Пока веса нет, блин на нём пустой
   function mountSlider(lift) {
-    const host = lift.querySelector('[data-slider]');
     const input = lift.querySelector('[data-log-weight]');
-    const extra = EXTRA_WEIGHTS[input.dataset.logWeight];
-    const value = parseKg(input.value);
-    if (sliders.has(lift) || (!value && !(extra && extra.own))) return;
-    host.hidden = false;
-    sliders.set(lift, createWeightSlider(host, {
-      value,
+    const key = input.dataset.logWeight;
+    const extra = EXTRA_WEIGHTS[key];
+    const own = extra && extra.own;
+    sliders.set(lift, createWeightSlider(lift.querySelector('[data-slider]'), {
+      value: parseKg(input.value) || (own ? 0 : null),
+      around: extra ? extra.around : LIFT_PLACEHOLDERS[lift.dataset.main][0],
       plan: input.dataset.plan === '' ? null : Number(input.dataset.plan),
       step: extra ? extra.step : undefined,
-      min: extra && extra.own ? 0 : undefined,
+      min: own ? 0 : undefined,
       label: input.getAttribute('aria-label'),
       onChange: v => { input.value = v ? ruNum(v) : ''; updateLift(lift); saveDraft(); },
     }));
@@ -2879,6 +3022,14 @@ TelegramApp.load().then(function () {
     input.classList.toggle('long', input.value.length > 4);
     if (plates) drawPlates(plates, weight);
     if (note && plates) note.textContent = platesText(weight);
+    showWarmup(lift, input.dataset.logWeight, weight);
+  }
+
+  // Разминка считается от веса в поле и меняется вместе с ползунком
+  function showWarmup(lift, key, weight) {
+    const { step = 2.5, own } = EXTRA_WEIGHTS[key] || {};
+    const helper = WARMUP.helpers[key] && currentSplit().days.flatMap(d => d.exercises).find(ex => ex.key === WARMUP.helpers[key]);
+    lift.querySelector('[data-warmup]').innerHTML = warmupHtml(key, weight, { step, own, helper: helper && plannedWeight(helper) });
   }
 
   function updateLogCount() {
@@ -2900,7 +3051,7 @@ TelegramApp.load().then(function () {
     const el = document.getElementById('day-content');
     const firstEmpty = day.exercises.find(ex => !ex.main && extraWeight(ex.key) === null);
     el.innerHTML = day.exercises.map(ex =>
-      (ex === firstEmpty ? '<p class="hint first-weight">Где стоит «?», впиши вес, с которым работал: последние два повтора должны идти тяжело. На следующую тренировку приложение посчитает его само.</p>' : '') +
+      (ex === firstEmpty ? '<p class="hint first-weight">Где стоит «?», выбери вес ползунком или впиши его. Бери такой, чтобы последние два повтора шли тяжело. На следующую тренировку приложение посчитает его само.</p>' : '') +
       (ex.main ? liftHtml(ex) : extraHtml(ex))).join('');
     shownDraft = draftKey(split, currentDayIndex);
     const draft = readDrafts()[shownDraft];
@@ -2934,8 +3085,7 @@ TelegramApp.load().then(function () {
   dayContentEl.addEventListener('change', e => {
     if (!e.target.matches('[data-log-weight]')) return;
     const lift = e.target.closest('.lift');
-    if (sliders.has(lift)) sliders.get(lift).set(parseKg(e.target.value));
-    else mountSlider(lift);
+    sliders.get(lift).set(parseKg(e.target.value));
   });
   // Нажал на вес — он выделен целиком, можно сразу печатать новый
   dayContentEl.addEventListener('focusin', e => {
@@ -3081,7 +3231,7 @@ TelegramApp.load().then(function () {
   function showDone(results, split) {
     results.forEach(({ ex }) => {
       const lift = document.querySelector(`[data-log-weight="${ex.key}"]`).closest('.lift');
-      if (sliders.has(lift)) sliders.get(lift).done();
+      sliders.get(lift).done();
     });
     document.getElementById('done-list').innerHTML = results.map(r =>
       `<div><dt>${r.ex.name}<small>${nextWeightNote(r)}</small></dt><dd>${weightText(r.ex.key, r.next)}</dd></div>`).join('');
