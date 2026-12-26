@@ -1623,22 +1623,25 @@ const Progress = (function () {
     const success = reps >= targetReps;
 
     if (experience === 'novice') {
+      // Считаем от поднятого веса: план — только подсказка, в зале могли взять больше или меньше
       const p = PROGRESSION.novice;
+      const plan = before.workingWeight || noviceStartWeight(liftKey, before.oneRM) || weight; // как в computeWorkingWeight
       if (success) {
-        lift.workingWeight = lift.workingWeight || weight;
-        lift.consecutiveSuccesses = (lift.consecutiveSuccesses || 0) + 1;
+        lift.consecutiveSuccesses = (weight === plan ? before.consecutiveSuccesses || 0 : 0) + 1;
+        lift.workingWeight = weight;
         if (lift.consecutiveSuccesses >= (p.successesToAdd[liftKey] || 1)) {
-          lift.workingWeight += p.increment[liftKey];
+          lift.workingWeight = round2_5(weight + p.increment[liftKey]);
           lift.consecutiveSuccesses = 0;
         }
         lift.consecutiveFails = 0;
       } else {
         lift.consecutiveSuccesses = 0;
-        lift.consecutiveFails = (lift.consecutiveFails || 0) + 1;
+        lift.workingWeight = Math.min(plan, weight);
+        // Не вышло с весом больше плана: сам план ещё не провален, возвращаемся к нему
+        if (weight <= plan) lift.consecutiveFails = (lift.consecutiveFails || 0) + 1;
         if (lift.consecutiveFails >= 2) {
-          const base = lift.workingWeight || weight;
           // на лёгких весах 10% теряются при округлении, поэтому снижаем минимум на один шаг 2,5 кг
-          lift.workingWeight = Math.max(2.5, Math.min(base - 2.5, round2_5(base * p.deloadPercent)));
+          lift.workingWeight = Math.max(2.5, Math.min(weight - 2.5, round2_5(weight * p.deloadPercent)));
           lift.consecutiveFails = 0;
         }
       }
@@ -1721,7 +1724,7 @@ const Progress = (function () {
     const rows = rowsOf(id, state.logs);
     const fits = start => same(replay(id, rows, start), current);
     const known = state.starts[id];
-    if (fits(known)) return known;
+    if (known && fits(known)) return known;
     const now = Math.max(Date.now(), ...state.logs.map(log => timeOf(log) || 0));
     // Раньше момент, когда подход вписали в профиль, не запоминался: ищем, перед какой тренировкой это было
     const input = isLift(id) && state.profile.liftInputs && state.profile.liftInputs[id];
@@ -1734,6 +1737,7 @@ const Progress = (function () {
         }
       }
     }
+    if (fits(undefined)) return undefined; // после профиля: с ним часто сходится и счёт с нуля, но профиль точнее
     // Не сошлось: старые записи не объясняют вес. Не гадаем, а считаем от сегодняшнего
     return { at: now, value: current && { ...current } };
   }
@@ -3514,7 +3518,7 @@ TelegramApp.load().then(function () {
     document.getElementById('workout-content').style.display = '';
     document.getElementById('split-hint').textContent =
       state.profile.experience === 'novice'
-        ? 'Линейная прогрессия: выполнил все подходы и повторы — на следующей тренировке вес растёт. Бицепс и трицепс прибавляют после двух успешных тренировок подряд.'
+        ? 'Линейная прогрессия: выполнил все подходы и повторы — на следующей тренировке вес растёт. Прибавка считается от веса, который ты поднял, даже если он больше или меньше плана. Бицепс и трицепс прибавляют после двух успешных тренировок подряд с одним весом. Две неудачи подряд — вес снижается на 10%.'
         : 'Волновая прогрессия: у каждого упражнения по кругу идут лёгкая (90%), средняя (95%) и тяжёлая (100%) тренировки. Выполнил все повторы — оценка максимума растёт.';
     document.getElementById('split-hint').textContent +=
       ' В остальных упражнениях первый вес вписываешь ты. Две тренировки подряд с одним весом и всеми повторами — прибавка, две неудачи подряд — вес снижается на 10%.';
@@ -3582,20 +3586,14 @@ TelegramApp.load().then(function () {
 
   function nextWeightNote({ ex, weight, reps, planned, next }) {
     const missed = reps < ex.reps ? `${reps} из ${ex.reps}, ` : '';
-    if (!ex.main) {
-      if (next > weight) return `прибавка ${ruNum(next - weight)} кг`;
-      if (next < weight) return `${missed}снижаем на ${ruNum(weight - next)} кг`;
-      return missed ? `${missed}вес прежний` : 'ещё раз, потом прибавка';
-    }
-    if (state.profile.experience !== 'novice') {
+    if (ex.main && state.profile.experience !== 'novice') {
       const wave = currentWave(ex.main);
       return `${missed}${wave.label}, ${Math.round(wave.factor * 100)}%`;
     }
-    if (!planned) return `${missed}первый расчёт`;
-    const diff = next - planned;
-    if (diff > 0) return `${missed}прибавка ${ruNum(diff)} кг`;
-    if (diff < 0) return `${missed}снижаем на ${ruNum(-diff)} кг`;
-    return `${missed}вес прежний`;
+    if (next > weight) return `прибавка ${ruNum(next - weight)} кг`;
+    if (missed && next < weight && next === planned) return `${missed}остаёмся на плане`; // пробовали больше плана
+    if (next < weight) return `${missed}снижаем на ${ruNum(weight - next)} кг`;
+    return missed ? `${missed}вес прежний` : 'ещё раз, потом прибавка';
   }
 
   function showDone(results, split) {
