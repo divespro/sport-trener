@@ -677,6 +677,75 @@ details p { margin-top: 8px; }
 .macros dd { font: 400 28px/1.3 var(--display); }
 .macros small { font: 700 15px var(--text); }
 
+/* ---------- тренер: чат с ИИ (chat.js) ---------- */
+#view-chat { --tabbar: calc(68px + var(--safe-bottom)); }
+#view-chat.active { display: flex; flex-direction: column; min-height: calc(100vh - var(--tabbar)); min-height: calc(100dvh - var(--tabbar)); }
+#app:has(#view-chat.active) { padding-bottom: calc(68px + var(--safe-bottom)); }   /* строка ввода стоит вплотную к вкладкам */
+#view-chat [hidden], .tab[hidden] { display: none; }
+#chat-profile { margin-bottom: 20px; }
+.chat-examples { display: grid; gap: 8px; margin-bottom: 20px; }
+.chat-examples button {
+  min-height: 50px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: none;
+  line-height: 1.3;
+  text-align: left;
+}
+.chat-examples button.is-pressed { background: var(--press); }
+.chat-clear { align-self: flex-start; min-height: 44px; margin-top: -8px; font-size: 15px; }
+.chat-log { scroll-margin-top: calc(16px + var(--safe-top)); overflow-wrap: anywhere; }
+.chat-me {
+  width: fit-content;
+  max-width: 85%;
+  margin: 20px 0 16px auto;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--press);
+  white-space: pre-line;
+}
+.chat-reply ul { margin: 0 0 12px; padding-left: 20px; }
+.chat-reply li { margin-bottom: 6px; }
+.chat-wait { display: flex; gap: 6px; padding: 8px 0; }
+.chat-wait i { width: 9px; height: 9px; border-radius: 50%; background: var(--steel); }
+.chat-problem p { color: var(--bad); font-weight: 700; overflow-wrap: anywhere; }
+.chat-form {
+  position: sticky;
+  z-index: 4;
+  bottom: var(--tabbar);
+  display: grid;
+  grid-template-columns: 1fr 50px;
+  align-items: end;
+  gap: 10px;
+  margin: auto calc(var(--gutter) * -1) 0;
+  padding: 10px var(--gutter);
+  background: var(--ground);
+}
+.chat-form .btn { display: grid; place-items: center; min-height: 50px; padding: 0; }
+.chat-form .btn:disabled { border-color: var(--press); background: var(--press); color: var(--steel); cursor: default; }
+.chat-form svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  max-height: 148px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--ground);
+  color: var(--ink);
+  font: 500 17px/1.45 var(--text);
+  resize: none;
+}
+textarea::placeholder { color: var(--steel); opacity: .85; }
+@media (prefers-reduced-motion: no-preference) {
+  .chat-wait i { animation: wait 1.1s ease-in-out infinite; }
+  .chat-wait i:nth-of-type(2) { animation-delay: .15s; }
+  .chat-wait i:nth-of-type(3) { animation-delay: .3s; }
+}
+@keyframes wait { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
+
 /* ---------- сканер ---------- */
 .scanner-video { display: none; width: 100%; margin-bottom: 12px; border-radius: 10px; background: #000; }
 .scanner-video.active { display: block; }
@@ -749,6 +818,8 @@ td em { margin-right: 10px; font-style: normal; }
   font-size: 13px;
 }
 .tab svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#app:has(.tab[data-view=chat]:not([hidden])) .tab:first-child { flex: 1.35; }   /* впятером на узком экране «Тренировка» не влезает в равную долю */
+@media (max-width: 359px) { #app:has(.tab[data-view=chat]:not([hidden])) .tab { font-size: 12px; } }
 .tab[aria-current] { color: var(--ink); font-weight: 700; }
 .tab[aria-current] svg { stroke-width: 2.6; }
 .tab:focus-visible { outline-offset: -4px; }
@@ -783,7 +854,7 @@ td em { margin-right: 10px; font-style: normal; }
   .is-pressed { opacity: .7; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .link, .day-picker button, .stepper button {
+  .btn, .link, .day-picker button, .stepper button, .chat-examples button {
     transition: transform .34s var(--spring), background-color .2s, border-color .2s, color .2s;
   }
   .tab svg, .theme-toggle svg, .tech-tile svg { transition: transform .34s var(--spring), stroke-width .2s; }
@@ -794,6 +865,7 @@ td em { margin-right: 10px; font-style: normal; }
   /* нажали: кнопка быстро проседает, а отпущенная пружинит */
   .is-pressed, .is-pressed svg { transition-duration: .08s !important; }
   .btn.is-pressed { transform: scale(.95); }
+  .chat-examples .is-pressed { transform: scale(.98); }
   .link.is-pressed, .day-picker .is-pressed { transform: scale(.94); }
   .link { transform-origin: 0 50%; }
   .stepper .is-pressed { transform: scale(.84); }
@@ -806,6 +878,7 @@ td em { margin-right: 10px; font-style: normal; }
   .tab.is-tapped .fork { animation: clink .5s ease-in-out; --turn: 5deg; transform-origin: 7px 21px; }
   .tab.is-tapped .knife { animation: clink .5s ease-in-out; --turn: -5deg; transform-origin: 17px 21px; }
   .tab.is-tapped .beam { animation: scan .62s ease-in-out; }
+  .tab.is-tapped .bubble { animation: nod .5s ease-in-out; }
   .tab.is-tapped .head { animation: nod .5s ease-in-out; }
 
   .rays { transition: transform .5s var(--spring), opacity .2s; }
@@ -954,6 +1027,7 @@ window.TelegramApp = (function () {
 
   const api = {
     active,
+    initData: active ? tg.initData : '', // подпись Telegram: по ней сервер ИИ узнаёт человека
     saved: null, // данные, с которыми стартует app.js
 
     // Выполняется до app.js: выбирает более свежую из двух копий, облачную или с устройства
@@ -1199,6 +1273,28 @@ window.TelegramApp = (function () {
       </div>
     </section>
 
+    <!-- ТРЕНЕР: чат с ИИ, показывается только в Telegram -->
+    <section id="view-chat" class="view">
+      <h1>Тренер</h1>
+      <div id="chat-intro">
+        <p class="lead" id="chat-lead"></p>
+        <button class="btn" id="chat-profile" data-goto="profile" hidden>Заполнить профиль</button>
+        <div class="chat-examples" id="chat-examples" role="group" aria-label="Примеры вопросов"></div>
+      </div>
+      <p class="hint">Отвечает ИИ, он может ошибаться. Вместе с вопросом уходят профиль, план и последние тренировки, сервер их не хранит.</p>
+      <button type="button" class="link chat-clear" id="chat-clear" hidden>Очистить переписку</button>
+      <div class="chat-log" id="chat-log" role="log" aria-label="Переписка с тренером"></div>
+      <p class="chat-wait" id="chat-wait" role="status" hidden><span class="visually-hidden">Тренер думает</span><i></i><i></i><i></i></p>
+      <div class="chat-problem" id="chat-problem" role="alert" hidden>
+        <p id="chat-problem-text"></p>
+        <button type="button" class="btn secondary" id="chat-retry">Спросить ещё раз</button>
+      </div>
+      <form class="chat-form" id="chat-form">
+        <textarea id="chat-input" rows="1" maxlength="1000" enterkeyhint="send" autocomplete="off" aria-label="Вопрос тренеру" placeholder="Спроси тренера"></textarea>
+        <button class="btn" id="chat-send" aria-label="Отправить" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
+      </form>
+    </section>
+
     <!-- СКАНЕР -->
     <section id="view-scanner" class="view">
       <h1>Сканер</h1>
@@ -1281,6 +1377,9 @@ window.TelegramApp = (function () {
     </button>
     <button class="tab" data-view="nutrition">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fork" d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3"/><path class="knife" d="M17 21v-7M17 14c-2 0-3-2-3-5.500S15.500 3 17 3z"/></svg>Питание
+    </button>
+    <button class="tab" data-view="chat" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="bubble" d="M3 4.500h18v12h-9L7 21v-4.500H3z"/></svg>Тренер
     </button>
     <button class="tab" data-view="scanner">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M7 5v14M10.500 5v14M15 5v14M18 5v14M21 5v14"/><path class="beam" d="M1.5 12h21"/></svg>Сканер
@@ -4679,6 +4778,213 @@ const Motion = (function () {
 })();
 </script>
 <script>
+// Вкладка «Тренер»: чат с ИИ. Есть только в Telegram: сервер (папка server) проверяет вход через него.
+// Переписка лежит на этом устройстве под своим ключом: в облако Telegram не попадает, на сервере не хранится.
+const Chat = (function () {
+  'use strict';
+
+  const SERVER = 'https://sport-trener-ai.gym-helper.workers.dev';
+  const KEY = 'gymApp.chat.v1';
+  const KEEP = 40;                    // сколько реплик хранить на устройстве
+  const SEND = 10;                    // сколько из них помнит сервер, MAX_MESSAGES в server/src/index.js
+  const FRESH = 6 * 60 * 60 * 1000;   // старые реплики ИИ не отправляем: веса с тех пор могли измениться
+  const TIMEOUT = 60000;
+  const NO_RETRY = ['auth', 'expired', 'too_long']; // повтор не поможет, что делать, сказано в сообщении
+
+  const $ = id => document.getElementById('chat-' + id);
+  let app = null;        // { context, intro } из app.js
+  let messages = load(); // [{ role: 'user' | 'assistant', content, sources, at }]
+  let request = null;    // ждём ответа
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      return Array.isArray(saved) ? saved.filter(m => m && typeof m.content === 'string') : [];
+    } catch (e) { return []; }
+  }
+  function save() {
+    messages = messages.slice(-KEEP);
+    try { localStorage.setItem(KEY, JSON.stringify(messages)); } catch (e) { /* переписка проживёт, пока приложение открыто */ }
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  // Ответ приходит простым текстом, пункты списка начинаются с «- »
+  function replyElement({ content, sources }) {
+    const box = el('div', 'chat-reply');
+    let items = null;
+    content.replace(/\*\*/g, '').split('\n').map(line => line.trim()).filter(Boolean).forEach(line => {
+      const point = line.match(/^[-–•*]\s+(.*)/);
+      if (!point) { items = null; box.append(el('p', '', line)); return; }
+      if (!items) box.append(items = el('ul'));
+      items.append(el('li', '', point[1]));
+    });
+    const known = (sources || []).filter(id => Object.hasOwn(SOURCES, id));
+    if (known.length) {
+      const src = el('p', 'src');
+      src.innerHTML = `Исследования: ${sourceLinks(known)}`; // ссылки из data.js, а не из ответа ИИ
+      box.append(src);
+    }
+    return box;
+  }
+
+  function add(message) {
+    const node = message.role === 'user' ? el('p', 'chat-me', message.content) : replyElement(message);
+    $('log').append(node);
+    return node;
+  }
+
+  // Всё вокруг реплик: примеры, ожидание, ошибка, кнопки
+  function update(error) {
+    const last = messages.at(-1);
+    $('intro').hidden = !!last;
+    $('clear').hidden = !last;
+    $('wait').hidden = !request;
+    // Вопрос без ответа: ошибка сейчас или приложение закрыли, не дождавшись
+    const lost = !request && !!last && last.role === 'user';
+    $('problem').hidden = !lost;
+    if (lost) {
+      $('problem-text').textContent = error ? error.message : 'Ответ не пришёл.';
+      $('retry').hidden = !!error && NO_RETRY.includes(error.error);
+    }
+    $('send').disabled = !!request || !$('input').value.trim();
+  }
+
+  function renderIntro() {
+    const { lead, examples, needProfile } = app.intro();
+    $('lead').textContent = lead;
+    $('profile').hidden = !needProfile;
+    $('examples').replaceChildren(...examples.map(text => {
+      const btn = el('button', '', text);
+      btn.type = 'button';
+      return btn;
+    }));
+  }
+
+  // Показывает конец переписки, но так, чтобы начало последнего вопроса осталось на экране
+  function scrollToEnd(behavior) {
+    const page = document.documentElement;
+    const question = [...$('log').querySelectorAll('.chat-me')].at(-1);
+    const end = page.scrollHeight - innerHeight;
+    const start = question ? question.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle($('log')).scrollMarginTop) : end;
+    scrollTo({ top: Math.min(end, start), behavior });
+  }
+
+  async function ask() {
+    const current = request = new AbortController();
+    const timer = setTimeout(() => current.abort(), TIMEOUT);
+    messages.at(-1).at = Date.now();
+    save();
+    update();
+    scrollToEnd(Motion.scrollBehavior());
+    let error = null;
+    try {
+      const history = messages.filter(m => Date.now() - m.at < FRESH).slice(-SEND);
+      const response = await fetch(`${SERVER}/chat`, {
+        method: 'POST',
+        headers: { Authorization: `tma ${TelegramApp.initData}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), context: app.context() }),
+        signal: current.signal,
+      });
+      const data = await response.json();
+      if (request !== current) return; // переписку очистили, ответ уже не нужен
+      if (response.ok && typeof data.reply === 'string') {
+        messages.push({ role: 'assistant', content: data.reply, sources: data.sources, at: Date.now() });
+        save();
+        add(messages.at(-1));
+        TelegramApp.tick();
+      } else {
+        error = { error: data.error, message: data.message || 'Сервер ответил ошибкой.' };
+        // Лимит обновляется в полночь по UTC, показываем это время по часам человека
+        if (data.error === 'daily_limit') {
+          const reset = new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+          error.message = `Бесплатные ответы на сегодня закончились. Новые появятся в ${reset}.`;
+        }
+        // Чужим доступа нет, а свой человек по этому номеру впишет себя в настройки сервера
+        if (data.userId) error.message += ` Твой номер в Telegram: ${data.userId}.`;
+      }
+    } catch (e) {
+      error = { message: 'Не удалось связаться с тренером. Проверь интернет.' };
+    } finally {
+      clearTimeout(timer);
+      if (request === current) {
+        request = null;
+        update(error);
+        if (visible()) scrollToEnd(Motion.scrollBehavior());
+      }
+    }
+  }
+
+  const visible = () => document.getElementById('view-chat').classList.contains('active');
+
+  function send(text) {
+    if (request || !text) return;
+    messages.push({ role: 'user', content: text, at: Date.now() });
+    add(messages.at(-1));
+    ask();
+  }
+
+  function fitInput() {
+    const input = $('input');
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`; // выше max-height не вырастет
+  }
+
+  function submit() {
+    const input = $('input');
+    const text = input.value.trim();
+    if (request || !text) return;
+    input.value = '';
+    fitInput();
+    if (matchMedia('(pointer: coarse)').matches) input.blur(); // клавиатура телефона закрыла бы ответ
+    send(text);
+  }
+
+  function clear() {
+    if (request) request.abort();
+    request = null;
+    messages = [];
+    save();
+    $('log').replaceChildren();
+    renderIntro();
+    update();
+    scrollTo(0, 0);
+  }
+
+  return {
+    init(options) {
+      app = options;
+      messages.forEach(add);
+      renderIntro();
+      update();
+      $('form').addEventListener('submit', e => { e.preventDefault(); submit(); });
+      $('input').addEventListener('input', () => { fitInput(); update(); });
+      $('input').addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+        e.preventDefault();
+        submit();
+      });
+      $('examples').addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (btn) send(btn.textContent);
+      });
+      $('retry').addEventListener('click', ask);
+      $('clear').addEventListener('click', clear);
+      document.querySelector('.tab[data-view=chat]').hidden = false;
+    },
+    opened() {
+      renderIntro(); // план и история могли измениться
+      if (messages.length) scrollToEnd('instant');
+    },
+  };
+})();
+</script>
+<script>
 TelegramApp.load().then(function () {
 (function () {
   'use strict';
@@ -4753,6 +5059,7 @@ TelegramApp.load().then(function () {
     if (name !== 'scanner') stopScan(); // камера не должна работать на других вкладках
     if (window.TelegramApp) TelegramApp.viewChanged(name);
     window.scrollTo(0, 0);
+    if (name === 'chat') Chat.opened();
   }
   document.addEventListener('click', e => {
     const target = e.target.closest('[data-view], [data-goto]');
@@ -5469,12 +5776,7 @@ TelegramApp.load().then(function () {
   doneSheet.addEventListener('close', () => { if (onDoneClose) onDoneClose(); });
 
   // ---------- питание ----------
-  function renderNutrition() {
-    if (!state.profile) return;
-    document.getElementById('nutrition-empty').style.display = 'none';
-    document.getElementById('nutrition-content').style.display = '';
-    const p = state.profile;
-
+  function nutritionNorm(p) {
     // Mifflin-St Jeor
     let bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age;
     bmr += p.sex === 'f' ? -161 : 5;
@@ -5493,6 +5795,15 @@ TelegramApp.load().then(function () {
     const proteinKcal = protein * 4;
     const fatKcal = fat * 9;
     const carbs = Math.max(0, (calories - proteinKcal - fatKcal) / 4);
+    return { tdee, calories, proteinPerKg, protein, fat, carbs, proteinKcal, fatKcal };
+  }
+
+  function renderNutrition() {
+    if (!state.profile) return;
+    document.getElementById('nutrition-empty').style.display = 'none';
+    document.getElementById('nutrition-content').style.display = '';
+    const p = state.profile;
+    const { tdee, calories, proteinPerKg, protein, fat, carbs, proteinKcal, fatKcal } = nutritionNorm(p);
 
     document.getElementById('n-calories').textContent = Math.round(calories).toLocaleString('ru-RU');
     const macros = [['Белки', protein, proteinKcal], ['Жиры', fat, fatKcal], ['Углеводы', carbs, carbs * 4]];
@@ -5777,7 +6088,56 @@ TelegramApp.load().then(function () {
     resultEl.innerHTML = html;
   }
 
+  // ---------- вкладка «Тренер» (chat.js) ----------
+  // Что ИИ знает о человеке. Веса уходят текстом, как на экране; формат описан в server/README.md
+  function chatContext() {
+    const split = currentSplit();
+    if (!split) return {};
+    const { liftInputs, ...profile } = state.profile;
+    const { calories, protein, fat, carbs } = nutritionNorm(profile);
+    const next = (state.nextDayIndex || 0) % split.days.length;
+    return {
+      profile,
+      nutrition: { calories, protein, fat, carbs },
+      plan: split.days.map((day, i) => ({
+        name: dayTitle(day),
+        next: i === next,
+        exercises: day.exercises.map(ex => {
+          const weight = plannedWeight(ex);
+          return { name: ex.name, sets: ex.sets, reps: ex.reps, weight: weight == null ? '' : weightText(ex.key, weight) };
+        }),
+      })),
+      logs: state.logs.slice(-10).reverse().map(log => ({
+        date: new Date(log.date).toLocaleDateString('sv-SE'), // ГГГГ-ММ-ДД по местному времени
+        day: dayTitle({ name: String(log.dayName) }),
+        entries: (log.entries || []).map(e => ({
+          name: e.name, weight: weightText(e.key, Number(e.weight) || 0), reps: Number(e.reps), targetReps: Number(e.targetReps),
+        })),
+      })),
+    };
+  }
+
+  function chatIntro() {
+    if (!state.profile) {
+      return {
+        lead: 'Спроси про упражнения, питание или сон. Заполни профиль, и тренер увидит твой план и веса.',
+        needProfile: true,
+        examples: ['Чем заменить жим лёжа, если скамья занята?', 'Сколько спать, чтобы росли мышцы?'],
+      };
+    }
+    return {
+      lead: 'Спроси про свои веса, упражнения, питание или сон. Тренер видит твой план и последние 10 тренировок.',
+      examples: [
+        state.logs.length ? 'Разбери мою последнюю неделю' : 'С какого веса начинать новое упражнение?',
+        'Что у меня на следующей тренировке?',
+        'Чем заменить жим лёжа, если скамья занята?',
+        'Сколько белка мне есть?',
+      ],
+    };
+  }
+
   // ---------- первичная отрисовка ----------
+  if (window.TelegramApp && TelegramApp.active) Chat.init({ context: chatContext, intro: chatIntro });
   renderEvidence('training-evidence', TRAINING_EVIDENCE);
   if (state.profile) {
     const unfinished = unfinishedDay(currentSplit());
